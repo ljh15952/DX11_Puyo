@@ -30,6 +30,10 @@ namespace Engine {
 
 		void Quit();
 
+		// 씬 교체 "예약". 실제 교체는 다음 프레임 시작에 (위 설명 참고)
+		// 씬 안에서: app.ChangeScene(std::make_unique<TitleScene>());
+		void ChangeScene(std::unique_ptr<Scene> next);
+
 		// ---- 씬이 쓰는 엔진 기능 ----
 		const Input& GetInput() const { return m_window.GetInput(); }
 		Graphics& GetGraphics() { return m_graphics; }
@@ -51,9 +55,13 @@ namespace Engine {
 		Timer m_timer;
 		std::unique_ptr<Scene> m_scene;
 
+		std::unique_ptr<Scene> m_nextScene; // 교체 예약된 씬 (없으면 nullptr)
+
 		std::wstring m_title;
 		float m_fpsTimer = 0.0f;
 		int m_frameCount = 0;
+
+		bool ApplySceneChange(); // 예약된 씬이 있으면 교체. OnEnter 실패 시 false
 	};
 
 

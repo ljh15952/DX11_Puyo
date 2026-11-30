@@ -1,3 +1,4 @@
+#include "TitleScene.h"
 #include "GameScene.h"
 #include "App\App.h"
 #include <cmath>
@@ -50,7 +51,7 @@ void GameScene::Update(Engine::App& app, float dt)
 	const auto& input = app.GetInput();
 
 	if (input.IsPressed(VK_ESCAPE))
-		app.Quit();
+		app.ChangeScene(std::make_unique<TitleScene>());
 
 	// ← → : 누른 순간 한 칸만 (IsPressed). 0 ~ 5 열 밖으로 못 나가게
 	if (input.IsPressed(VK_LEFT) && m_column > 0)

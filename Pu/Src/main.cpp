@@ -1,7 +1,7 @@
 ﻿#include <Windows.h>
 #include <memory>
 #include "App\App.h"
-#include "GameScene.h"
+#include "TitleScene.h"
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {
@@ -11,5 +11,5 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 
     // std::make_unique<T>(): new T 를 해서 unique_ptr 로 감싸 준다 (new 를 직접 쓰지 않는 현대 C++ 관례)
     //  unique_ptr<GameScene> → unique_ptr<Scene> 으로 자동 변환된다 (자식 → 부모 포인터는 OK)
-    return app.Run(std::make_unique<GameScene>());
+    return app.Run(std::make_unique<TitleScene>());
 }

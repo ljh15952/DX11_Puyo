@@ -19,29 +19,29 @@ namespace Engine {
 	}
 
 	int App::Run(std::unique_ptr<Scene> firstScene) {
-		// std::move: firstScene 이 들고 있던 소유권을 m_scene 으로 옮긴다
-		// 이후 firstScene 은 nullptr (빈 껍데기). = 로 그냥 대입하면 "복사 불가" 컴파일 에러
-		m_scene = std::move(firstScene);
-
-		// *m_scene: unique_ptr 이 가리키는 실제 객체 / *this: 나 자신(App) 을 참조로 넘김
-		if (!m_scene || !m_scene->OnEnter(*this)) {
-			MessageBoxW(nullptr, L"씬 시작 실패", L"Error", MB_OK);
+		// 첫 씬도 "예약 → 교체" 같은 경로로 처리
+		ChangeScene(std::move(firstScene));
+		if (!ApplySceneChange())
 			return -1;
-		}
 
 		m_timer.Reset(); // 로딩 시간이 첫 dt 에 섞이지 않게
 
 		while (m_window.ProcessMessage()) {
+			// 프레임 맨 앞 = 어떤 씬 함수도 실행 중이 아닌 안전한 시점
+			if (!ApplySceneChange())
+				return -1;
+
 			m_timer.Tick();
 			float dt = m_timer.GetDeltaTime();
+			
 			UpdateFps(dt);
 
 			m_scene->Update(*this, dt);
-
 			m_graphics.BeginFrame(0.0f, 0.0f, 0.0f);
-
 			m_scene->Draw(*this, m_renderer);
+
 			m_graphics.EndFrame();
+
 		}
 		return 0;
 	}
@@ -49,6 +49,12 @@ namespace Engine {
 	void App::Quit() {
 		// X 버튼과 같은 경로로 종료
 		PostMessageW(m_window.GetHwnd(), WM_CLOSE, 0, 0);
+	}
+
+	void App::ChangeScene(std::unique_ptr<Scene> next)
+	{
+		// 같은 프레임에 두 번 부르면 마지막 것이 이긴다 (먼저 예약된 씬은 여기서 자동 delete)
+		m_nextScene = std::move(next);
 	}
 
 	void App::UpdateFps(float dt) {
@@ -60,6 +66,27 @@ namespace Engine {
 			m_frameCount = 0;
 			m_fpsTimer -= 1.0f;
 		}
+	}
+
+	bool App::ApplySceneChange()
+	{
+		if (!m_nextScene)
+			return true;
+
+		if (m_scene)
+			m_scene->OnExit(*this);
+
+		// 소유권 이동: 이전 씬은 m_scene 에서 밀려나는 순간 unique_ptr 이 자동 delete
+		// → 이전 씬의 Texture 들도 이때 같이 해제된다 (소멸자 → ComPtr Release)
+		m_scene = std::move(m_nextScene); // m_nextScene 은 다시 nullptr
+
+		if (!m_scene->OnEnter(*this))
+		{
+			MessageBoxW(nullptr, L"씬 시작 실패", L"Error", MB_OK);
+			return false;
+		}
+
+		return true;
 	}
 
 }

@@ -65,9 +65,6 @@
     <ClCompile Include="Src\Input\Input.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Scene\Scene.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
     <ClCompile Include="Src\App\App.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>

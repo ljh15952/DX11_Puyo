@@ -34,6 +34,8 @@ namespace Engine {
         // 매 프레임: 그리기만. 로직과 그리기를 나누면 "멈춤 화면에서 그리기만" 같은 것이 쉬워진다
         virtual void Draw(App& app, SpriteRenderer& renderer) = 0;
 
+        // 씬이 끝날 때 한 번 (다음 씬으로 바뀌기 직전). 기본은 아무것도 안 함
+        virtual void OnExit(App& /*app*/) {}
     };
 
 }
