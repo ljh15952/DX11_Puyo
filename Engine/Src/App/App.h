@@ -1,0 +1,61 @@
+#pragma once
+#include <memory>    // std::unique_ptr
+#include <string>
+#include "..\Window\Window.h"
+#include "..\Graphics\Graphics.h"
+#include "..\Timer\Timer.h"
+#include "..\Sprite\SpriteRenderer.h"
+#include "..\Scene\Scene.h"
+
+namespace Engine {
+
+	// ---------------------------------------------------------------
+	// 엔진 본체: 엔진 부품을 모두 소유하고 게임 루프를 돈다
+	//  게임은 App 을 만들고 첫 씬을 넘기기만 하면 된다
+	// ---------------------------------------------------------------
+	class App {
+
+	public:
+		App() = default;
+		App(const App&) = delete;
+		App& operator=(const App&) = delete;
+
+		bool Init(const wchar_t* title, int width, int height);
+
+		// std::unique_ptr<Scene>: "혼자 소유하는" 스마트 포인터
+		// new 로 만든 객체를 들고 있다가, 자기가 사라질 때 자동으로 delete 해 준다 (ComPtr 의 일반 C++ 버전)
+		// 복사 불가(소유자는 한 명) → 넘길 때는 std::move 로 "소유권을 이전"한다
+		// 반환값 = 프로그램 종료 코드 (wWinMain 이 그대로 return)
+		int Run(std::unique_ptr<Scene> firstScene);
+
+		void Quit();
+
+		// ---- 씬이 쓰는 엔진 기능 ----
+		const Input& GetInput() const { return m_window.GetInput(); }
+		Graphics& GetGraphics() { return m_graphics; }
+		float GetTotalTime() const { return m_timer.GetTotalTime(); }
+		int GetWidth()  const { return m_window.GetWidth(); }
+		int GetHeight() const { return m_window.GetHeight(); }
+
+
+	private:
+		void UpdateFps(float dt);
+
+		// 멤버는 선언 순서대로 생성, 역순으로 소멸
+		// main 에서 지역 변수 순서로 지키던 규칙을 이제 멤버 순서로 지킨다
+		// window → graphics → renderer → timer → scene 순으로 만들고,
+		// 소멸은 scene(텍스처) → ... → graphics → window 순
+		Window m_window;
+		Graphics m_graphics;
+		SpriteRenderer m_renderer;
+		Timer m_timer;
+		std::unique_ptr<Scene> m_scene;
+
+		std::wstring m_title;
+		float m_fpsTimer = 0.0f;
+		int m_frameCount = 0;
+	};
+
+
+
+}
