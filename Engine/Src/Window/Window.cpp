@@ -49,7 +49,7 @@ namespace Engine {
 			0, kClassName, title, style,
 			CW_USEDEFAULT, CW_USEDEFAULT,
 			rc.right - rc.left, rc.bottom - rc.top,
-			nullptr, nullptr, m_hinstance, nullptr);
+			nullptr, nullptr, m_hinstance, this);
 		if (!m_hwnd) return false;
 
 		ShowWindow(m_hwnd, SW_SHOW);
@@ -59,6 +59,11 @@ namespace Engine {
 
 	bool Window::ProcessMessage() {
 		MSG msg;
+
+		// 이번 프레임 메시지를 처리하기 "전에" 현재 상태를 이전으로 넘긴다
+		// 순서가 반대면 이전 = 현재 가 되어 IsPressed 가 영원히 false
+		m_input.BeginFrame();
+
 		// PeekMessage: 메시지가 없으면 기다리지 않고 바로 돌아옴
 		while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
 			if (msg.message == WM_QUIT) return false;
@@ -69,12 +74,45 @@ namespace Engine {
 	}
 
 	LRESULT CALLBACK Window::WndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
+		// ---- 1) 창이 만들어지는 순간: this 를 창에 붙여 둔다 ----
+		// WM_NCCREATE: 창 생성 중 가장 먼저 오는 메시지 중 하나 (NC = Non-Client, 테두리 영역)
+		// lparam 이 CREATESTRUCTW* 를 가리키고, 그 안 lpCreateParams 가 CreateWindowExW 에 넘긴 this
+		// reinterpret_cast: "이 정수/포인터를 다른 포인터 타입으로 그냥 읽어라" (가장 강한 변환. Win32 에선 자주 필요)
+		if (msg == WM_NCCREATE) {
+			auto* cs = reinterpret_cast<CREATESTRUCTW*>(lparam);
+			// GWLP_USERDATA: 창마다 하나씩 있는 "자유 메모 칸" (포인터 1개 크기)
+			// LONG_PTR: 포인터를 담을 수 있는 크기의 정수 타입
+			SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(cs->lpCreateParams));
+		}
+
+		// ---- 2) 메모 칸에서 this 를 꺼낸다 ----
+		// WM_NCCREATE 보다 먼저 오는 메시지(WM_GETMINMAXINFO 등)도 있어서 그때는 nullptr → 반드시 검사
+		Window* self = reinterpret_cast<Window*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+		if (!self)
+			return DefWindowProcW(hwnd, msg, wparam, lparam);
+
+		// static 함수지만 "같은 클래스" 안이라 self->m_input 같은 private 멤버에 접근할 수 있다
+		// (static 은 this 가 없을 뿐, 접근 권한은 멤버 함수와 같다)
 		switch (msg) {
-		case WM_DESTROY: // 창이 파괴됨 (X 버튼)
-			PostQuitMessage(0); // 메시지 큐에 WM_QUIT 을 넣음
+		case WM_KEYDOWN:
+			self->m_input.OnKeyDown(wparam);
+			return 0;
+		case WM_KEYUP:
+			self->m_input.OnKeyUp(wparam);
+			// Alt, F10 이나 Alt+다른키 는 WM_SYSKEYDOWN / WM_SYSKEYUP 으로 따로 온다 (여기선 안 받음)
+			// 그걸 가로채서 return 0 하면 Alt+F4 가 안 먹히니 조심
+			return 0;
+		case WM_KILLFOCUS:
+			// 키를 누른 채 다른 창으로 Alt+Tab 하면 WM_KEYUP 이 이 창에 오지 않는다
+			// → "계속 누르고 있음" 으로 남아서 뿌요가 혼자 계속 움직인다. 포커스를 잃으면 전부 뗀 걸로
+			self->m_input.Clear();
+			return 0;
+
+		case WM_DESTROY:
+			self->m_hwnd = nullptr; // 이미 파괴된 창 → 소멸자에서 DestroyWindow 를 다시 부르지 않게
 			return 0;
 		}
-		return DefWindowProcW(hwnd, msg, wparam, lparam); // 나머지는 OS 기본 처리
+		return DefWindowProcW(hwnd, msg, wparam, lparam);
 	}
 
 	void Window::SetTitle(const wchar_t* title) {

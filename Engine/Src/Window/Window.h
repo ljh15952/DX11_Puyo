@@ -1,6 +1,6 @@
 #pragma once
 #include <Windows.h>
-
+#include "..\Input\Input.h"
 /*
 윈도우 생성
 1. 창 클래스 등록 (RegisterClassExW)
@@ -39,6 +39,9 @@ namespace Engine {
 		// 창 제목 표시줄 글자를 바꾼다
 		void SetTitle(const wchar_t* title);
 
+		// 게임은 읽기만 하므로 const 참조로 빌려준다 (복사 X, 수정 X)
+		const Input& GetInput() const { return m_input; }
+
 	private:
 		// OS 는 Window 객체(this)를 모르므로 인자 4개만 넘겨준다.
 		// 멤버 함수는 this 를 숨은 인자로 받아야 하니 안 맞음 → this 가 없는 static 으로 만든다.
@@ -55,6 +58,8 @@ namespace Engine {
 		// (지금은 Window 가 가장 먼저 생성·가장 나중에 파괴되는 객체라 여기에 둔다.
 		// 나중에 엔진 전체를 관리하는 App 클래스를 만들면 그쪽으로 옮긴다)
 		bool m_comInitialized = false;
+
+		Input m_input; // WndProc 에서 키 메시지를 받아 여기에 기록
 
 	};
 

@@ -75,7 +75,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 	const float boardY = 60.0f;
 	float fallY = 0.0f; // 떨어지는 사각형의 보드 안 y 위치 (픽셀)
 
-
+	int column = 2; // 떨어지는 뿌요의 열 (0 ~ 5)
 
 
 	// 루프
@@ -101,8 +101,26 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 		float blue = 0.25f + 0.15f * std::sin(t * 2.0f);
 
 		graphics.BeginFrame(0.1f, 0.1f, blue);
-		// 떨어지기: "1초에 120픽셀" × dt → FPS 와 상관없이 같은 속도
-		fallY += 120.0f * dt;
+		
+		// const auto& : Input 을 복사하지 않고 읽기 전용으로 빌린다 (256칸×2 배열 복사 방지)
+		const auto& input = window.GetInput();
+
+		// ESC → 종료. WM_CLOSE 를 보내면 X 버튼을 누른 것과 똑같이 처리된다 (→ WM_DESTROY → WM_QUIT)
+		// PostMessage: 메시지 큐에 넣기만 하고 바로 돌아온다 (다음 ProcessMessage 에서 처리)
+		if (input.IsPressed(VK_ESCAPE))
+			PostMessageW(window.GetHwnd(), WM_CLOSE, 0, 0);
+
+		// ← → : 누른 순간 한 칸만 (IsPressed). 0 ~ 5 열 밖으로 못 나가게
+		if (input.IsPressed(VK_LEFT) && column > 0)
+			--column;
+		if (input.IsPressed(VK_RIGHT) && column < 5)
+			++column;
+
+		// ↓ : 누르고 있는 동안 5배 속도 (IsDown)
+		float speed = input.IsDown(VK_DOWN) ? 600.0f : 120.0f;
+		fallY += speed * dt;
+
+
 		if (fallY > cell * 11)
 			fallY = 0.0f; // 바닥(12번째 칸)에 닿으면 맨 위로
 
@@ -110,11 +128,14 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 		// std::fmod(a, b): 실수 나머지 (a % b 의 float 버전). t 가 0~3 사이를 반복하게 만든다
 		int face = (std::fmod(t, 3.0f) < 0.15f) ? FaceBlink : FaceNormal;
 
+		if (input.IsDown(VK_SPACE))
+			face = FaceHappy;
+
 		// 보드 배경
 		spriteRenderer.DrawRect(Rect{ boardX, boardY, cell * 6, cell * 12 }, Color{ 0.05f, 0.05f, 0.1f, 1.0f });
 		// 떨어지는 2개짜리 (빨강 아래, 초록 위)
-		spriteRenderer.DrawSprite(puyoSheet, Rect{ boardX + cell * 2, boardY + fallY,        cell, cell }, PuyoFrame(face), kPuyoRed);
-		spriteRenderer.DrawSprite(puyoSheet, Rect{ boardX + cell * 2, boardY + fallY - cell, cell, cell }, PuyoFrame(face), kPuyoGreen);
+		spriteRenderer.DrawSprite(puyoSheet, Rect{ boardX + cell * column, boardY + fallY,        cell, cell }, PuyoFrame(face), kPuyoRed);
+		spriteRenderer.DrawSprite(puyoSheet, Rect{ boardX + cell * column, boardY + fallY - cell, cell, cell }, PuyoFrame(face), kPuyoGreen);
 
 		// 바닥 줄: 모든 프레임 × 다른 색 미리보기
 		float bottomY = boardY + cell * 11;
@@ -127,7 +148,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 
 		// 착지 미리보기: 같은 그림을 알파 0.35 로 → 반투명
 		// Color 의 a 가 셰이더에서 텍스처 알파에 곱해진다 (텍스처 a × 틴트 a)
-		spriteRenderer.DrawSprite(puyoSheet, Rect{ boardX + cell * 2, bottomY - cell, cell, cell },
+		spriteRenderer.DrawSprite(puyoSheet, Rect{ boardX + cell * column, bottomY - cell, cell, cell },
 			PuyoFrame(FaceNormal), Color{ 1.00f, 0.35f, 0.35f, 0.35f });
 
 		graphics.EndFrame();
