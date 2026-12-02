@@ -33,6 +33,18 @@ namespace {
 	constexpr float kCell = 40.0f;
 	constexpr float kBoardX = 280.0f;   // (800 - 6*40) / 2
 	constexpr float kBoardY = 60.0f;
+
+	// PuyoColor → 그릴 색. 배열 순서를 enum 순서(None, Red, Green, Blue, Yellow, Purple)와 똑같이 맞춘다
+	constexpr Color kPuyoColors[] = {
+		Color{0,0,0,0},  // None
+		kPuyoRed, kPuyoGreen, kPuyoBlue, kPuyoYellow, kPuyoPurple,
+	};
+	Color ToColor(PuyoColor c) {
+		return kPuyoColors[static_cast<int>(c)]; // enum class → int 는 명시적 변환이 필요
+	}
+	constexpr int kColorCount = 4; // 사용할 색 수 (빨·초·파·노). 5 로 하면 보라 추가 → 난이도 ↑
+	constexpr float kFallInterval = 0.5f; // 0.5초마다 한 칸
+	constexpr float kFastInterval = 0.05f; // ↓ 누르는 중
 }
 
 bool GameScene::OnEnter(Engine::App& app) {
@@ -42,6 +54,10 @@ bool GameScene::OnEnter(Engine::App& app) {
 		MessageBoxW(nullptr, L"Assets/puyo_sheet.png 를 읽지 못했습니다", L"Error", MB_OK);
 		return false;
 	}
+
+	m_board.Clear();
+	SpawnPair();
+
 	return true;
 
 }
@@ -53,19 +69,29 @@ void GameScene::Update(Engine::App& app, float dt)
 	if (input.IsPressed(VK_ESCAPE))
 		app.ChangeScene(std::make_unique<TitleScene>());
 
-	// ← → : 누른 순간 한 칸만 (IsPressed). 0 ~ 5 열 밖으로 못 나가게
-	if (input.IsPressed(VK_LEFT) && m_column > 0)
-		--m_column;
-	if (input.IsPressed(VK_RIGHT) && m_column < 5)
-		++m_column;
+	// ← → : 옮길 자리가 비어 있을 때만 이동
+	if (input.IsPressed(VK_LEFT) && CanPlace(m_pair.x - 1, m_pair.y)) --m_pair.x;
+	if (input.IsPressed(VK_RIGHT) && CanPlace(m_pair.x + 1, m_pair.y)) ++m_pair.x;
 
-	// ↓ : 누르고 있는 동안 5배 속도 (IsDown)
-	float speed = input.IsDown(VK_DOWN) ? 600.0f : 120.0f;
-	m_fallY += speed * dt;
+	// ---- 낙하: 픽셀이 아니라 "일정 시간마다 한 칸" ----
+	float interval = input.IsDown(VK_DOWN) ? kFastInterval : kFallInterval;
+	m_fallTimer += dt;
+	if (m_fallTimer >= interval) {
+		m_fallTimer = 0.0f;
 
+		if (CanPlace(m_pair.x, m_pair.y + 1)) {
+			++m_pair.y; // 한 칸 아래로
+		}
+		else {
+			LockPair(); // 막혔으면 착지 → 보드에 기록
+			if (!SpawnPair()) {
+				// 생성 위치가 이미 막힘 = 게임 오버 → 일단 타이틀로 (결과 화면은 나중에)
+				app.ChangeScene(std::make_unique<TitleScene>());
+				return; // 이 프레임의 나머지 처리는 하지 않는다
+			}
+		}
+	}
 
-	if (m_fallY > kCell * 11)
-		m_fallY = 0.0f; // 바닥(12번째 칸)에 닿으면 맨 위로
 
 	// 3초마다 0.15초 동안 눈 깜빡임
 	// std::fmod(a, b): 실수 나머지 (a % b 의 float 버전). t 가 0~3 사이를 반복하게 만든다
@@ -78,24 +104,66 @@ void GameScene::Update(Engine::App& app, float dt)
 
 void GameScene::Draw(Engine::App& /*app*/, Engine::SpriteRenderer& renderer)
 {
-	// 보드 배경
-	renderer.DrawRect(Rect{ kBoardX, kBoardY, kCell * 6, kCell * 12 }, Color{ 0.05f, 0.05f, 0.1f, 1.0f });
-	// 떨어지는 2개짜리 (빨강 아래, 초록 위)
-	renderer.DrawSprite(m_puyoSheet, Rect{ kBoardX + kCell * m_column, kBoardY + m_fallY, kCell, kCell }, PuyoFrame(m_face), kPuyoRed);
-	renderer.DrawSprite(m_puyoSheet, Rect{ kBoardX + kCell * m_column, kBoardY + m_fallY - kCell, kCell, kCell }, PuyoFrame(m_face), kPuyoGreen);
+	renderer.DrawRect(Rect{ kBoardX, kBoardY, kCell * Board::kWidth, kCell * Board::kHeight },
+		Color{ 0.05f, 0.05f, 0.1f, 1.0f });
 
-	// 바닥 줄: 모든 프레임 × 다른 색 미리보기
-	float bottomY = kBoardY + kCell * 11;
-	renderer.DrawSprite(m_puyoSheet, Rect{ kBoardX + kCell * 0, bottomY, kCell, kCell }, PuyoFrame(FaceNormal), kPuyoBlue);
-	renderer.DrawSprite(m_puyoSheet, Rect{ kBoardX + kCell * 1, bottomY, kCell, kCell }, PuyoFrame(FaceHappy), kPuyoYellow);
-	renderer.DrawSprite(m_puyoSheet, Rect{ kBoardX + kCell * 3, bottomY, kCell, kCell }, PuyoFrame(FaceSurprised), kPuyoPurple);
-	// source 없이 → 시트 전체(4프레임)가 한 칸에 납작하게 들어간다 (오버로드 차이 확인용)
-	renderer.DrawSprite(m_puyoSheet, Rect{ kBoardX + kCell * 4, bottomY, kCell * 2, kCell / 2 });
+	// ■ 람다(lambda): 함수 안에서 만드는 "이름 없는 작은 함수"
+	//   [&] = 바깥 변수(renderer, this 의 멤버 등)를 참조로 가져다 쓴다 ("캡처")
+	//   (int x, int y, PuyoColor c) = 인자,  { } = 몸통
+	//   이 함수 안에서만 쓰는 반복 코드를 멤버 함수로 만들지 않고 짧게 묶을 때 쓴다
+	auto drawPuyo = [&](int x, int y, PuyoColor c)
+		{
+			if (c == PuyoColor::None || y < 0)   // 빈 칸, 보드 위쪽 바깥은 안 그림
+				return;
+			renderer.DrawSprite(m_puyoSheet,
+				Rect{ kBoardX + kCell * x, kBoardY + kCell * y, kCell, kCell },
+				PuyoFrame(m_face), ToColor(c));
+		};
 
+	// 1) 보드에 쌓인 뿌요
+	for (int y = 0; y < Board::kHeight; ++y)
+		for (int x = 0; x < Board::kWidth; ++x)
+			drawPuyo(x, y, m_board.Get(x, y));
 
-	// 착지 미리보기: 같은 그림을 알파 0.35 로 → 반투명
-	// Color 의 a 가 셰이더에서 텍스처 알파에 곱해진다 (텍스처 a × 틴트 a)
-	renderer.DrawSprite(m_puyoSheet, Rect{ kBoardX + kCell * m_column, bottomY - kCell, kCell, kCell },
-		PuyoFrame(FaceNormal), Color{ 1.00f, 0.35f, 0.35f, 0.35f });
+	// 2) 조작 중인 쌍 (보드 위에 겹쳐 그리기 → 나중에 그려야 위에 보인다)
+	drawPuyo(m_pair.x, m_pair.y, m_pair.pivot);
+	drawPuyo(m_pair.x, m_pair.y - 1, m_pair.child);
+}
 
+bool GameScene::SpawnPair()
+{
+	m_pair = FallingPair{}; // {} = 멤버 기본값(x=2, y=1)으로 리셋
+	m_pair.pivot = RandomColor();
+	m_pair.child = RandomColor();
+	m_fallTimer = 0.0f;
+	return CanPlace(m_pair.x, m_pair.y); // 생성 위치가 비어 있으면 true, 막혀 있으면 false
+}
+
+bool GameScene::CanPlace(int x, int y) const
+{
+	// pivot 칸과 child 칸(바로 위) 둘 다 비어야 한다
+	return IsFree(x, y) && IsFree(x, y - 1);
+}
+
+bool GameScene::IsFree(int x, int y) const
+{
+	if (x < 0 || x >= Board::kWidth) return false; // 좌우 벽
+	if (y >= Board::kHeight) return false; // 바닥
+	if (y < 0) return true; // 보드 위쪽 바깥: 회전할 때 child 가 잠깐 나갈 수 있다
+	return m_board.Get(x, y) == PuyoColor::None; // 보드 안: 비어 있으면 true
+}
+
+void GameScene::LockPair()
+{
+	m_board.Set(m_pair.x, m_pair.y, m_pair.pivot);
+	m_board.Set(m_pair.x, m_pair.y - 1, m_pair.child); // 보드 밖(y = -1)이면 Set 이 무시 → 사라짐
+}
+
+PuyoColor GameScene::RandomColor()
+{
+	// uniform_int_distribution(a, b): a 이상 b 이하 정수를 "고르게" 뽑는 규칙
+	// rng 는 원재료(큰 난수), distribution 이 원하는 범위로 가공한다
+	// rand() % 4 방식은 범위에 따라 특정 값이 더 자주 나오는 치우침이 있어서 이걸 쓴다
+	std::uniform_int_distribution<int> distribution(1, kColorCount);
+	return static_cast<PuyoColor>(distribution(m_rng)); // int → enum class 는 명시적 변환 필요
 }

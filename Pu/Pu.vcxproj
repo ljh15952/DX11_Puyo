@@ -156,11 +156,13 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Src\Board.cpp" />
     <ClCompile Include="Src\GameScene.cpp" />
     <ClCompile Include="Src\main.cpp" />
     <ClCompile Include="Src\TitleScene.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Src\Board.h" />
     <ClInclude Include="Src\GameScene.h" />
     <ClInclude Include="Src\TitleScene.h" />
   </ItemGroup>
