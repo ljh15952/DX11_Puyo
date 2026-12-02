@@ -24,17 +24,29 @@ private:
 	int m_face = 0;
 
 	struct FallingPair {
+		// 방향별 child 오프셋. 인덱스 = rot (0 위, 1 오른쪽, 2 아래, 3 왼쪽) = 시계 방향 순서
+		// static constexpr 배열 멤버: 객체마다가 아니라 "타입에 하나"
+		static constexpr int kDX[4] = { 0, 1, 0, -1 };
+		static constexpr int kDY[4] = { -1, 0, 1, 0 };
+
 		int x = 2;
 		int y = 1;
+		int rot = 0; // 0~3
 		PuyoColor pivot = PuyoColor::Red;
 		PuyoColor child = PuyoColor::Green;
+
+		// struct 에도 멤버 함수를 둘 수 있다 (struct 와 class 의 차이는 기본 public 인가뿐)
+		// const: 이 함수는 멤버를 바꾸지 않는다 → const FallingPair 에서도 부를 수 있다
+		int ChildX() const { return x + kDX[rot]; }
+		int ChildY() const { return y + kDY[rot]; }
 	};
 
 	bool SpawnPair(); // 새 쌍 생성. 놓을 자리가 없으면 false (= 게임 오버)
-	bool CanPlace(int x, int y) const; // pivot 을 (x, y) 에 두면 쌍 전체가 들어가는가
+	bool CanPlace(int x, int y, int rot) const; // pivot 을 (x, y) 에 두면 쌍 전체가 들어가는가
 	bool IsFree(int x, int y) const; // (x, y) 칸이 비어 있는가
 	void LockPair(); // 착지: 쌍을 보드에 써 넣는다
 	PuyoColor RandomColor(); // 랜덤 뿌요 색 하나 반환
+	void Rotate(int dir); // dir = +1 시계, -1 반시계
 
 	Board m_board;
 	FallingPair m_pair;

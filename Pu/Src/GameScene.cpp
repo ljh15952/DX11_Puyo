@@ -70,8 +70,12 @@ void GameScene::Update(Engine::App& app, float dt)
 		app.ChangeScene(std::make_unique<TitleScene>());
 
 	// ← → : 옮길 자리가 비어 있을 때만 이동
-	if (input.IsPressed(VK_LEFT) && CanPlace(m_pair.x - 1, m_pair.y)) --m_pair.x;
-	if (input.IsPressed(VK_RIGHT) && CanPlace(m_pair.x + 1, m_pair.y)) ++m_pair.x;
+	if (input.IsPressed(VK_LEFT) && CanPlace(m_pair.x - 1, m_pair.y, m_pair.rot)) --m_pair.x;
+	if (input.IsPressed(VK_RIGHT) && CanPlace(m_pair.x + 1, m_pair.y, m_pair.rot)) ++m_pair.x;
+
+	// 'X' / 'Z': 문자 키는 대문자 문자 그대로가 VK 코드
+	if (input.IsPressed('X')) Rotate(+1);
+	if (input.IsPressed('Z')) Rotate(-1);
 
 	// ---- 낙하: 픽셀이 아니라 "일정 시간마다 한 칸" ----
 	float interval = input.IsDown(VK_DOWN) ? kFastInterval : kFallInterval;
@@ -79,7 +83,7 @@ void GameScene::Update(Engine::App& app, float dt)
 	if (m_fallTimer >= interval) {
 		m_fallTimer = 0.0f;
 
-		if (CanPlace(m_pair.x, m_pair.y + 1)) {
+		if (CanPlace(m_pair.x, m_pair.y + 1, m_pair.rot)) {
 			++m_pair.y; // 한 칸 아래로
 		}
 		else {
@@ -127,7 +131,7 @@ void GameScene::Draw(Engine::App& /*app*/, Engine::SpriteRenderer& renderer)
 
 	// 2) 조작 중인 쌍 (보드 위에 겹쳐 그리기 → 나중에 그려야 위에 보인다)
 	drawPuyo(m_pair.x, m_pair.y, m_pair.pivot);
-	drawPuyo(m_pair.x, m_pair.y - 1, m_pair.child);
+	drawPuyo(m_pair.ChildX(), m_pair.ChildY(), m_pair.child);
 }
 
 bool GameScene::SpawnPair()
@@ -136,13 +140,13 @@ bool GameScene::SpawnPair()
 	m_pair.pivot = RandomColor();
 	m_pair.child = RandomColor();
 	m_fallTimer = 0.0f;
-	return CanPlace(m_pair.x, m_pair.y); // 생성 위치가 비어 있으면 true, 막혀 있으면 false
+	return CanPlace(m_pair.x, m_pair.y, m_pair.rot); // 생성 위치가 비어 있으면 true, 막혀 있으면 false
 }
 
-bool GameScene::CanPlace(int x, int y) const
+bool GameScene::CanPlace(int x, int y, int rot) const
 {
-	// pivot 칸과 child 칸(바로 위) 둘 다 비어야 한다
-	return IsFree(x, y) && IsFree(x, y - 1);
+	// pivot 칸 + 그 방향의 child 칸
+	return IsFree(x, y) && IsFree(x + FallingPair::kDX[rot], y + FallingPair::kDY[rot]);
 }
 
 bool GameScene::IsFree(int x, int y) const
@@ -156,7 +160,7 @@ bool GameScene::IsFree(int x, int y) const
 void GameScene::LockPair()
 {
 	m_board.Set(m_pair.x, m_pair.y, m_pair.pivot);
-	m_board.Set(m_pair.x, m_pair.y - 1, m_pair.child); // 보드 밖(y = -1)이면 Set 이 무시 → 사라짐
+	m_board.Set(m_pair.ChildX(), m_pair.ChildY(), m_pair.child);   // 보드 밖이면 Set 이 무시
 }
 
 PuyoColor GameScene::RandomColor()
@@ -166,4 +170,34 @@ PuyoColor GameScene::RandomColor()
 	// rand() % 4 방식은 범위에 따라 특정 값이 더 자주 나오는 치우침이 있어서 이걸 쓴다
 	std::uniform_int_distribution<int> distribution(1, kColorCount);
 	return static_cast<PuyoColor>(distribution(m_rng)); // int → enum class 는 명시적 변환 필요
+}
+
+void GameScene::Rotate(int dir)
+{
+	// (rot + dir + 4) % 4 : 0~3 을 빙글빙글 돌게 하는 관용구
+	// rot=0, dir=-1 이면 (0 - 1) % 4 = -1 ← C++ 의 % 는 음수를 그대로 남긴다! (수학처럼 3 이 되지 않음)
+	// 그래서 +4 를 먼저 해서 항상 양수로 만든 뒤 % 4
+
+	int newRot = (m_pair.rot + dir + 4) % 4;
+
+	// 1) 그 자리에서 돌 수 있으면 그대로
+	if (CanPlace(m_pair.x, m_pair.y, newRot))
+	{
+		m_pair.rot = newRot;
+		return;
+	}
+
+	// 2) 벽 차기: child 가 갈 방향의 "반대쪽" 으로 pivot 을 한 칸 밀어서 다시 시도
+	//    오른쪽이 막혔으면 왼쪽으로, 아래가 막혔으면 위로
+	int kickX = m_pair.x - FallingPair::kDX[newRot];
+	int kickY = m_pair.y - FallingPair::kDY[newRot];
+	if (CanPlace(kickX, kickY, newRot))
+	{
+		m_pair.x = kickX;
+		m_pair.y = kickY;
+		m_pair.rot = newRot;
+		return;
+	}
+
+	// 3) 그래도 안 되면 회전 취소 (아무것도 안 바뀜)
 }
