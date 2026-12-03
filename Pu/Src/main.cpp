@@ -1,7 +1,7 @@
 ﻿#include <Windows.h>
 #include <memory>
 #include "App\App.h"
-#include "TitleScene.h"
+#include "..\Src\1. Scene\TitleScene\TitleScene.h"
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {

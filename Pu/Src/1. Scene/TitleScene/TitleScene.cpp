@@ -1,5 +1,5 @@
 #include "TitleScene.h"
-#include "GameScene.h"   // Enter → GameScene 을 만들어야 하므로
+#include "..\GameScene\GameScene.h"
 #include "App\App.h"
 #include <iterator>
 #include <cmath>
