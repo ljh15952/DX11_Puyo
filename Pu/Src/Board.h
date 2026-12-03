@@ -33,6 +33,10 @@ public:
 	void Set(int x, int y, PuyoColor color); // 범위 밖이면 무시
 	void Clear(); // 전부 빈 칸으로
 
+	// 아래가 빈 뿌요를 "전부 한 칸씩" 떨어뜨린다. 하나라도 움직였으면 true
+	// 한 번에 바닥까지 보내지 않고 한 칸씩 → 부르는 쪽(GameScene)이 시간 간격을 두고 여러 번 불러서 애니메이션처럼 보이게
+	bool DropOneStep();
+
 private:
 	// ■ std::array<T, N>: 크기가 고정된 배열의 C++ 버전 (T arr[N] 과 메모리는 같다)
 	//   장점: 복사·대입·.size()·범위 for 가 되고, 함수에 넘겨도 포인터로 변하지 않는다

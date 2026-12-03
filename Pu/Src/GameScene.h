@@ -56,4 +56,19 @@ private:
 	// ■ std::random_device{}(): OS 가 주는 진짜 무작위 값 1개 → 시드(seed: 출발점)로 사용
 	// 시드가 같으면 매번 같은 순서가 나온다 (테스트할 때는 일부러 고정 숫자를 넣기도 한다)
 	std::mt19937 m_rng{ std::random_device{}() };
+
+
+	// 지금 게임이 어느 단계인가
+	// 클래스 안 enum class → 바깥에서는 GameScene::Phase::Control
+	enum class Phase {
+		Control, // 쌍을 조작 중
+		Settle, // 착지 후 떠 있는 뿌요가 내려앉는 중 (입력 무시)
+	};
+
+	// 단계별 Update 를 함수로 분리 → Update 본체는 "어느 단계인가" 로 나눠 주기만 한다
+	void UpdateControl(Engine::App& app, float dt);
+	void UpdateSettle(Engine::App& app, float dt);
+
+	Phase m_phase = Phase::Control;
+	float m_settleTimer = 0.0f;
 };

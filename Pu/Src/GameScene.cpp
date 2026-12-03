@@ -45,6 +45,8 @@ namespace {
 	constexpr int kColorCount = 4; // 사용할 색 수 (빨·초·파·노). 5 로 하면 보라 추가 → 난이도 ↑
 	constexpr float kFallInterval = 0.5f; // 0.5초마다 한 칸
 	constexpr float kFastInterval = 0.05f; // ↓ 누르는 중
+
+	constexpr float kSettleInterval = 0.04f; // 내려앉을 때 한 칸에 걸리는 시간 (조작 낙하보다 훨씬 빠르게)
 }
 
 bool GameScene::OnEnter(Engine::App& app) {
@@ -58,6 +60,8 @@ bool GameScene::OnEnter(Engine::App& app) {
 	m_board.Clear();
 	SpawnPair();
 
+	m_phase = Phase::Control;
+
 	return true;
 
 }
@@ -69,34 +73,6 @@ void GameScene::Update(Engine::App& app, float dt)
 	if (input.IsPressed(VK_ESCAPE))
 		app.ChangeScene(std::make_unique<TitleScene>());
 
-	// ← → : 옮길 자리가 비어 있을 때만 이동
-	if (input.IsPressed(VK_LEFT) && CanPlace(m_pair.x - 1, m_pair.y, m_pair.rot)) --m_pair.x;
-	if (input.IsPressed(VK_RIGHT) && CanPlace(m_pair.x + 1, m_pair.y, m_pair.rot)) ++m_pair.x;
-
-	// 'X' / 'Z': 문자 키는 대문자 문자 그대로가 VK 코드
-	if (input.IsPressed('X')) Rotate(+1);
-	if (input.IsPressed('Z')) Rotate(-1);
-
-	// ---- 낙하: 픽셀이 아니라 "일정 시간마다 한 칸" ----
-	float interval = input.IsDown(VK_DOWN) ? kFastInterval : kFallInterval;
-	m_fallTimer += dt;
-	if (m_fallTimer >= interval) {
-		m_fallTimer = 0.0f;
-
-		if (CanPlace(m_pair.x, m_pair.y + 1, m_pair.rot)) {
-			++m_pair.y; // 한 칸 아래로
-		}
-		else {
-			LockPair(); // 막혔으면 착지 → 보드에 기록
-			if (!SpawnPair()) {
-				// 생성 위치가 이미 막힘 = 게임 오버 → 일단 타이틀로 (결과 화면은 나중에)
-				app.ChangeScene(std::make_unique<TitleScene>());
-				return; // 이 프레임의 나머지 처리는 하지 않는다
-			}
-		}
-	}
-
-
 	// 3초마다 0.15초 동안 눈 깜빡임
 	// std::fmod(a, b): 실수 나머지 (a % b 의 float 버전). t 가 0~3 사이를 반복하게 만든다
 	m_face = (std::fmod(app.GetTotalTime(), 3.0f) < 0.15f) ? FaceBlink : FaceNormal;
@@ -104,6 +80,17 @@ void GameScene::Update(Engine::App& app, float dt)
 	if (input.IsDown(VK_SPACE))
 		m_face = FaceHappy;
 
+	// enum class 의 값을 모두 case 로 쓰면, 나중에 Phase 를 추가했는데 case 를 빼먹었을 때 컴파일러가 경고해 준다
+	switch (m_phase)
+	{
+	case Phase::Control:
+		UpdateControl(app, dt);
+		break;
+	case Phase::Settle:
+		UpdateSettle(app, dt);
+		break;
+	}
+	
 }
 
 void GameScene::Draw(Engine::App& /*app*/, Engine::SpriteRenderer& renderer)
@@ -129,9 +116,11 @@ void GameScene::Draw(Engine::App& /*app*/, Engine::SpriteRenderer& renderer)
 		for (int x = 0; x < Board::kWidth; ++x)
 			drawPuyo(x, y, m_board.Get(x, y));
 
-	// 2) 조작 중인 쌍 (보드 위에 겹쳐 그리기 → 나중에 그려야 위에 보인다)
-	drawPuyo(m_pair.x, m_pair.y, m_pair.pivot);
-	drawPuyo(m_pair.ChildX(), m_pair.ChildY(), m_pair.child);
+	if (m_phase == Phase::Control) {
+		// 2) 조작 중인 쌍 (보드 위에 겹쳐 그리기 → 나중에 그려야 위에 보인다)
+		drawPuyo(m_pair.x, m_pair.y, m_pair.pivot);
+		drawPuyo(m_pair.ChildX(), m_pair.ChildY(), m_pair.child);
+	}
 }
 
 bool GameScene::SpawnPair()
@@ -200,4 +189,51 @@ void GameScene::Rotate(int dir)
 	}
 
 	// 3) 그래도 안 되면 회전 취소 (아무것도 안 바뀜)
+}
+
+void GameScene::UpdateControl(Engine::App& app, float dt)
+{
+	const auto& input = app.GetInput();
+
+	// ← → : 옮길 자리가 비어 있을 때만 이동
+	if (input.IsPressed(VK_LEFT) && CanPlace(m_pair.x - 1, m_pair.y, m_pair.rot)) --m_pair.x;
+	if (input.IsPressed(VK_RIGHT) && CanPlace(m_pair.x + 1, m_pair.y, m_pair.rot)) ++m_pair.x;
+
+	// 'X' / 'Z': 문자 키는 대문자 문자 그대로가 VK 코드
+	if (input.IsPressed('X')) Rotate(+1);
+	if (input.IsPressed('Z')) Rotate(-1);
+
+	// ---- 낙하: 픽셀이 아니라 "일정 시간마다 한 칸" ----
+	float interval = input.IsDown(VK_DOWN) ? kFastInterval : kFallInterval;
+	m_fallTimer += dt;
+	if (m_fallTimer >= interval) {
+		m_fallTimer = 0.0f;
+
+		if (CanPlace(m_pair.x, m_pair.y + 1, m_pair.rot)) {
+			++m_pair.y; // 한 칸 아래로
+		}
+		else {
+			LockPair(); // 막혔으면 착지 → 보드에 기록
+			m_phase = Phase::Settle;
+			m_settleTimer = 0.0f;
+		}
+	}
+}
+
+void GameScene::UpdateSettle(Engine::App& app, float dt)
+{
+	m_settleTimer += dt;
+	if (m_settleTimer < kSettleInterval)
+		return; // 아직 다음 한 칸 시간이 안 됨
+	m_settleTimer = 0.0f;
+
+	if (m_board.DropOneStep())
+		return; // 뭔가 움직였다 → 아직 내려앉는 중.
+
+	// 더 이상 움직이는 게 없다 = 다 내려앉음 → 다음 쌍
+	if (!SpawnPair()) {
+		app.ChangeScene(std::make_unique<TitleScene>()); // 게임 오버
+		return;
+	}
+	m_phase = Phase::Control;
 }
