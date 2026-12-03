@@ -63,11 +63,20 @@ private:
 	enum class Phase {
 		Control, // 쌍을 조작 중
 		Settle, // 착지 후 떠 있는 뿌요가 내려앉는 중 (입력 무시)
+		Pop,
 	};
 
 	// 단계별 Update 를 함수로 분리 → Update 본체는 "어느 단계인가" 로 나눠 주기만 한다
 	void UpdateControl(Engine::App& app, float dt);
 	void UpdateSettle(Engine::App& app, float dt);
+
+	void UpdatePop(Engine::App& app, float dt);
+	void LoadTestBoard(); // 테스트용 보드 세팅
+	
+	std::vector<Cell> m_popping;      // 이번에 지워질 칸들 (Pop 단계 동안 깜빡임)
+	float m_popTimer = 0.0f;
+	int   m_chain = 0;             // 지금 몇 연쇄째인가
+
 
 	Phase m_phase = Phase::Control;
 	float m_settleTimer = 0.0f;

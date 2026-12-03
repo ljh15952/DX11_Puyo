@@ -1,6 +1,7 @@
 #pragma once
 #include <array>     // std::array
 #include <cstdint>   // std::uint8_t
+#include <vector>
 
 // ---------------------------------------------------------------
 // 뿌요 색 (칸 하나에 들어가는 값)
@@ -11,10 +12,15 @@
 //  ■ : std::uint8_t  = 실제 저장 크기를 1바이트로 (기본은 int 4바이트). 6×12 칸이라 큰 의미는 없지만 관례
 // ---------------------------------------------------------------
 
-enum class PuyoColor : std::uint_fast8_t {
+enum class PuyoColor : std::uint8_t {
 	None = 0,
 	Red, Green, Blue, Yellow, Purple   // 1, 2, 3, 4, 5 
 	// 앞 값 + 1 이 자동으로
+};
+
+struct Cell {
+	int x = 0;
+	int y = 0;
 };
 
 // ---------------------------------------------------------------
@@ -36,6 +42,14 @@ public:
 	// 아래가 빈 뿌요를 "전부 한 칸씩" 떨어뜨린다. 하나라도 움직였으면 true
 	// 한 번에 바닥까지 보내지 않고 한 칸씩 → 부르는 쪽(GameScene)이 시간 간격을 두고 여러 번 불러서 애니메이션처럼 보이게
 	bool DropOneStep();
+
+	// 같은 색이 minSize 개 이상 이어진 칸들을 전부 찾는다 (보드는 안 바꿈 → const)
+	// 여러 그룹이 동시에 생기면 전부 한 목록에 담는다 (동시 제거)
+	std::vector<Cell> FindGroupsToClear(int minSize) const;
+
+	// 목록의 칸을 비운다
+	// const std::vector<Cell>& : 큰 목록을 복사하지 않고 읽기 전용으로 빌린다
+	void ClearCells(const std::vector<Cell>& cells);
 
 private:
 	// ■ std::array<T, N>: 크기가 고정된 배열의 C++ 버전 (T arr[N] 과 메모리는 같다)

@@ -19,6 +19,9 @@ namespace {
 	constexpr Color kPuyoYellow{ 1.00f, 0.95f, 0.35f, 1.0f };
 	constexpr Color kPuyoPurple{ 0.80f, 0.45f, 1.00f, 1.0f };
 
+	constexpr int kClearSize = 4; // 몇 개 이상 붙어야 터지는가
+	constexpr float kPopDuration = 0.5f; // 터지는 애니메이션 시간 (초)
+
 	// 시트 안 프레임 위치 (픽셀). 한 칸 40x40 이 가로로 4개
 	constexpr float kFrameSize = 40.0f;
 	// 몇 번째 프레임인지 → 시트의 잘라 올 영역
@@ -89,8 +92,11 @@ void GameScene::Update(Engine::App& app, float dt)
 	case Phase::Settle:
 		UpdateSettle(app, dt);
 		break;
+	case Phase::Pop:
+		UpdatePop(app, dt);
+		break;
 	}
-	
+
 }
 
 void GameScene::Draw(Engine::App& /*app*/, Engine::SpriteRenderer& renderer)
@@ -102,24 +108,48 @@ void GameScene::Draw(Engine::App& /*app*/, Engine::SpriteRenderer& renderer)
 	//   [&] = 바깥 변수(renderer, this 의 멤버 등)를 참조로 가져다 쓴다 ("캡처")
 	//   (int x, int y, PuyoColor c) = 인자,  { } = 몸통
 	//   이 함수 안에서만 쓰는 반복 코드를 멤버 함수로 만들지 않고 짧게 묶을 때 쓴다
-	auto drawPuyo = [&](int x, int y, PuyoColor c)
+	auto drawPuyo = [&](int x, int y, PuyoColor c, int face)
 		{
 			if (c == PuyoColor::None || y < 0)   // 빈 칸, 보드 위쪽 바깥은 안 그림
 				return;
 			renderer.DrawSprite(m_puyoSheet,
 				Rect{ kBoardX + kCell * x, kBoardY + kCell * y, kCell, kCell },
-				PuyoFrame(m_face), ToColor(c));
+				PuyoFrame(face), ToColor(c));
 		};
 
-	// 1) 보드에 쌓인 뿌요
-	for (int y = 0; y < Board::kHeight; ++y)
-		for (int x = 0; x < Board::kWidth; ++x)
-			drawPuyo(x, y, m_board.Get(x, y));
+	// (x, y) 가 이번에 지워질 칸인가
+	// [&] 캡처로 m_popping 을 본다. 최대 72칸이라 단순 반복으로 충분
+	auto isPopping = [&](int x, int y) 
+		{
+			for (const auto& c : m_popping)
+				if (c.x == x && c.y == y)
+					return true;
+			return false;
+		};
 
-	if (m_phase == Phase::Control) {
-		// 2) 조작 중인 쌍 (보드 위에 겹쳐 그리기 → 나중에 그려야 위에 보인다)
-		drawPuyo(m_pair.x, m_pair.y, m_pair.pivot);
-		drawPuyo(m_pair.ChildX(), m_pair.ChildY(), m_pair.child);
+	// 깜빡임: 0.1초 주기로 0.05초 보이고 0.05초 숨김
+	bool blinkOff = std::fmod(m_popTimer, 0.1f) >= 0.05f;
+
+	for (int y = 0; y < Board::kHeight; ++y) {
+		for (int x = 0; x < Board::kWidth; ++x)
+		{
+			if (isPopping(x, y))
+			{
+				if (!blinkOff)
+					drawPuyo(x, y, m_board.Get(x, y), FaceSurprised);   // 지워질 뿌요는 놀란 얼굴
+			}
+			else
+			{
+				drawPuyo(x, y, m_board.Get(x, y), m_face);
+			}
+		}
+	}
+
+
+	if (m_phase == Phase::Control)
+	{
+		drawPuyo(m_pair.x, m_pair.y, m_pair.pivot, m_face);
+		drawPuyo(m_pair.ChildX(), m_pair.ChildY(), m_pair.child, m_face);
 	}
 }
 
@@ -195,6 +225,11 @@ void GameScene::UpdateControl(Engine::App& app, float dt)
 {
 	const auto& input = app.GetInput();
 
+#ifdef _DEBUG
+	if (input.IsPressed(VK_F1))
+		LoadTestBoard();
+#endif
+
 	// ← → : 옮길 자리가 비어 있을 때만 이동
 	if (input.IsPressed(VK_LEFT) && CanPlace(m_pair.x - 1, m_pair.y, m_pair.rot)) --m_pair.x;
 	if (input.IsPressed(VK_RIGHT) && CanPlace(m_pair.x + 1, m_pair.y, m_pair.rot)) ++m_pair.x;
@@ -230,10 +265,54 @@ void GameScene::UpdateSettle(Engine::App& app, float dt)
 	if (m_board.DropOneStep())
 		return; // 뭔가 움직였다 → 아직 내려앉는 중.
 
+	// 다 내려앉음 → 지울 게 있나?
+	m_popping = m_board.FindGroupsToClear(kClearSize);
+	if (!m_popping.empty()) {
+		++m_chain;
+		OutputDebugStringW((std::to_wstring(m_chain) + L" 연쇄! (" +
+			std::to_wstring(m_popping.size()) + L"개)\n").c_str());
+		m_phase = Phase::Pop;
+		m_popTimer = 0.0f;
+		return;
+	}
+	m_chain = 0;
+
 	// 더 이상 움직이는 게 없다 = 다 내려앉음 → 다음 쌍
 	if (!SpawnPair()) {
 		app.ChangeScene(std::make_unique<TitleScene>()); // 게임 오버
 		return;
 	}
 	m_phase = Phase::Control;
+}
+
+void GameScene::UpdatePop(Engine::App& /*app*/, float dt)
+{
+	m_popTimer += dt;
+	if (m_popTimer < kPopDuration)
+		return;
+
+	m_board.ClearCells(m_popping);
+	m_popping.clear();             // ← 추가
+	m_phase = Phase::Settle; // ← 추가
+	m_settleTimer = 0.0f;
+}
+
+void GameScene::LoadTestBoard()
+{
+	// 빨강을 4열(x=4)에 떨어뜨리면 2연쇄가 되는 배치
+	//   y10:  . B B B . .
+	//   y11:  B R R R . .
+	//  ① 빨강 착지 → R 4개 제거 → ② 위의 B 3개가 내려와 (0,11) 의 B 와 붙어 4개 → 2연쇄
+	m_board.Clear();
+	m_board.Set(0, 11, PuyoColor::Blue);
+	m_board.Set(1, 11, PuyoColor::Red);
+	m_board.Set(2, 11, PuyoColor::Red);
+	m_board.Set(3, 11, PuyoColor::Red);
+	m_board.Set(1, 10, PuyoColor::Blue);
+	m_board.Set(2, 10, PuyoColor::Blue);
+	m_board.Set(3, 10, PuyoColor::Blue);
+
+	// 조작 중인 쌍을 빨강 2개로 바꿔서 바로 시험할 수 있게
+	m_pair.pivot = PuyoColor::Red;
+	m_pair.child = PuyoColor::Red;
 }
