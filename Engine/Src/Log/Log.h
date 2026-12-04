@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <format>
 #include <string_view>
+#include <source_location>
 
 // ---------------------------------------------------------------
 // 로그: 클래스가 아니라 namespace 안의 함수 묶음
@@ -15,8 +16,8 @@ namespace Engine::Log { //namespace Engine { namespace Log { 를 한 줄로
 
 	enum class Level { Debug, Info, Warn, Error };
 
-	// 파일 로그 시작. 폴더가 없으면 만든다. 실패해도 출력 창 로그는 계속 된다
-	bool Init(const std::filesystem::path& filePath);
+	// 로그 폴더를 받는다. 파일 이름은 날짜로 자동 (Logs/2026-12-04.log), 같은 날은 이어 쓰기
+	bool Init(const std::filesystem::path& directory);
 	void Shutdown();
 
 	void Write(Level level, std::string_view message);
@@ -54,4 +55,13 @@ namespace Engine::Log { //namespace Engine { namespace Log { 를 한 줄로
 	{
 		Write(Level::Error, std::format(fmt, std::forward<Args>(args)...));
 	}
+
+	// HRESULT 실패 검사 + 로그
+	// hr 타입을 long 으로 받는 이유: HRESULT 의 정체가 long 이다 (typedef)
+	//
+	// std::source_location (C++20): "이 함수를 부른 곳" 의 파일 이름·줄 번호
+	// 기본 인자 = current() 는 "부르는 쪽" 에서 계산된다
+	// → 부르는 사람은 아무것도 안 써도 Texture.cpp:65 같은 위치가 자동으로 들어온다
+	bool Failed(long hr, std::string_view what,
+		std::source_location where = std::source_location::current());
 }

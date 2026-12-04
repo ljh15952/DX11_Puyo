@@ -166,6 +166,7 @@
     <ClInclude Include="Src\Sprite\SpriteShader.h" />
     <ClInclude Include="Src\Texture\Texture.h" />
     <ClInclude Include="Src\Timer\Timer.h" />
+    <ClInclude Include="Src\Util\StringUtil.h" />
     <ClInclude Include="Src\Window\Window.h" />
   </ItemGroup>
   <ItemGroup>
@@ -177,6 +178,7 @@
     <ClCompile Include="Src\Sprite\SpriteRenderer.cpp" />
     <ClCompile Include="Src\Texture\Texture.cpp" />
     <ClCompile Include="Src\Timer\Timer.cpp" />
+    <ClCompile Include="Src\Util\StringUtil.cpp" />
     <ClCompile Include="Src\Window\Window.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

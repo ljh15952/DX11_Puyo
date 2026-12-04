@@ -1,4 +1,5 @@
 #include "Window.h"
+#include "Log\Log.h"
 
 namespace Engine {
 
@@ -20,7 +21,7 @@ namespace Engine {
 		// CoInitializeEx: 이 스레드에서 COM 을 사용하겠다고 선언 (WIC 이미지 로더가 COM 이라 필요)
 		// COINIT_APARTMENTTHREADED: "COM 객체를 이 스레드 하나에서만 쓴다" 모드. 창(UI)이 있는 스레드의 표준
 		HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-		if (FAILED(hr)) return false;
+		if (Log::Failed(hr, "CoInitializeEx")) return false;
 		m_comInitialized = true;
 
 
@@ -37,7 +38,15 @@ namespace Engine {
 		wc.hInstance = m_hinstance; // 이 설계도의 소속 프로그램
 		wc.hCursor = LoadCursorW(nullptr, IDC_ARROW); // 창 위 마우스 커서 = 기본 화살표
 		wc.lpszClassName = kClassName; // 설계도 이름
-		if (!RegisterClassExW(&wc)) return false; // OS 에 등록. 실패하면 0
+		if (!RegisterClassExW(&wc)) // OS 에 등록. 실패하면 0
+		{
+			// Win32 API 는 HRESULT 가 아니라 "실패 = 0 반환 + 이유는 GetLastError()" 방식
+			// HRESULT_FROM_WIN32: Win32 에러 번호 → HRESULT 로 변환 (0x8007xxxx 가 된다)
+			//  덕분에 Failed() 하나로 COM·D3D·Win32 에러를 전부 같은 모양으로 남길 수 있다
+			//  ※ GetLastError() 는 실패 "직후" 에 불러야 한다. 다른 API 를 한 번이라도 부르면 덮어써진다
+			Log::Failed(HRESULT_FROM_WIN32(GetLastError()), "RegisterClassExW");
+			return false;
+		}
 
 		// 2. 클라이언트 영역이 width x height 가 되도록 창 전체 크기 계산
 		DWORD style = WS_OVERLAPPEDWINDOW & ~(WS_THICKFRAME | WS_MAXIMIZEBOX); // 크기 조절 금지
@@ -50,7 +59,11 @@ namespace Engine {
 			CW_USEDEFAULT, CW_USEDEFAULT,
 			rc.right - rc.left, rc.bottom - rc.top,
 			nullptr, nullptr, m_hinstance, this);
-		if (!m_hwnd) return false;
+		if (!m_hwnd)
+		{
+			Log::Failed(HRESULT_FROM_WIN32(GetLastError()), "CreateWindowExW");
+			return false;
+		}
 
 		ShowWindow(m_hwnd, SW_SHOW);
 		return true;

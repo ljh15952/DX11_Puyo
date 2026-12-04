@@ -3,6 +3,8 @@
 #include <d3dcompiler.h> // D3DCompile: HLSL 문자열 → GPU 기계어(바이트코드)
 #include <cstring>
 #include <cstdint> // std::uint16_t (부호 없는 16비트 정수)
+#include "Log\Log.h"
+#include "Util\StringUtil.h"
 
 
 #pragma comment(lib, "d3dcompiler.lib")
@@ -30,6 +32,36 @@ namespace Engine {
 		// static_assert: 조건이 거짓이면 "컴파일 에러"를 낸다 → 실행 전에 실수를 잡는다
 		static_assert(sizeof(SpriteCB) % 16 == 0, "상수 버퍼 크기는 16바이트 배수여야 합니다");
 
+		// D3DCompile 에 넘기는 소스 이름. 에러 메시지의 "SpriteShader(31,1): error ..." 부분이 된다
+		constexpr const char* kShaderName = "SpriteShader";
+
+		// 셰이더 에러 메시지에서 앞에 붙는 폴더 경로를 떼어낸다
+		//  "D:\?C?W?????n\...\Pu\SpriteShader(31,1): error X3000 ..." → "SpriteShader(31,1): error X3000 ..."
+		//  ■ 왜 떼는가
+		//   - D3DCompile 은 소스 이름을 "현재 폴더 기준 파일" 로 보고 현재 폴더를 앞에 붙인다 (이름이 nullptr 이어도)
+		//   - 그때 경로의 비 ASCII 바이트를 ? 로 바꿔서 돌려준다 (イジュンハ → ?C?W?????n)
+		//     → 받은 시점에 이미 정보가 사라져서, 어떤 문자 코드 변환으로도 되살릴 수 없다
+		//   - 셰이더는 파일이 아니라 코드 안의 문자열이라 이 경로는 어차피 존재하지도 않는 가짜 경로
+		//  메시지가 여러 줄(에러 여러 개)일 수 있어서 줄마다 처리한다
+		std::string StripSourcePath(std::string_view message, std::string_view sourceName)
+		{
+			std::string result;
+			size_t lineStart = 0;
+			while (lineStart < message.size())
+			{
+				// 이번 줄의 끝 ('\n' 포함). 마지막 줄에 '\n' 이 없으면 문자열 끝까지
+				size_t lineEnd = message.find('\n', lineStart);
+				lineEnd = (lineEnd == std::string_view::npos) ? message.size() : lineEnd + 1;
+
+				const std::string_view line = message.substr(lineStart, lineEnd - lineStart);
+				const size_t pos = line.find(sourceName);
+				result += (pos == std::string_view::npos) ? line : line.substr(pos);   // 이름 앞을 버린다
+
+				lineStart = lineEnd;
+			}
+			return result;
+		}
+
 		// HLSL 소스를 컴파일한다.
 		//  entry : 진입점 함수 이름 ("VSMain" 등)
 		//  target: 셰이더 종류+버전. "vs_5_0" = Vertex Shader 모델 5.0 (D3D11 용)
@@ -46,7 +78,7 @@ namespace Engine {
 			HRESULT hr = D3DCompile(
 				kSpriteShaderSource, // HLSL 소스 문자열
 				std::strlen(kSpriteShaderSource), // 문자열 길이(바이트)
-				"SpriteShader", // 디버그용 이름표. 에러 메시지에 이 이름이 붙는다
+				kShaderName, // 디버그용 이름표. 에러 메시지에 이 이름이 붙는다
 				nullptr, // #define 매크로 목록 (없음)
 				nullptr, // #include 처리기 (없음)
 				entry, target, flags, 0,
@@ -55,10 +87,18 @@ namespace Engine {
 			);
 
 			if (FAILED(hr)) {
-				// HLSL 문법 에러는 여기 메시지로 나온다 → VS "출력" 창에서 확인
+				// HLSL 문법 에러는 hr 설명보다 errorBlob 쪽이 훨씬 자세하다 (줄 번호·원인)
 				//  GetBufferPointer(): void* (타입 없는 주소) → 문자열로 쓰려고 const char* 로 변환
+				//  entry("VSMain" 등)를 같이 남겨서 어느 셰이더인지 알 수 있게
+				//  ※ 앞에 붙는 깨진 경로는 StripSourcePath 로 떼어낸다 (이유는 그 함수 주석)
+				//  ※ 메시지 본문은 ANSI(char*) 라서 AnsiToUtf8 을 거친다 (지금은 영어지만 A 판 문자열의 원칙)
 				if (errorBlob)
-					OutputDebugStringA(static_cast<const char*>(errorBlob->GetBufferPointer()));
+				{
+					const std::string message = AnsiToUtf8(static_cast<const char*>(errorBlob->GetBufferPointer()));
+					Log::Error("셰이더 컴파일 실패 ({}):\n{}", entry, StripSourcePath(message, kShaderName));
+				}
+				else
+					Log::Failed(hr, "D3DCompile");   // 메시지가 없는 실패 (메모리 부족 등)
 				return false;
 			}
 			return true;
@@ -83,14 +123,14 @@ namespace Engine {
 			nullptr, // 클래스 링키지 (고급 기능, 안 씀)
 			&m_vertexShader
 		);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CreateVertexShader"))
 			return false;
 
 		hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(),
 			nullptr,
 			&m_pixelShader
 		);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CreatePixelShader"))
 			return false;
 
 		// ---------- 2) 입력 레이아웃 ----------
@@ -108,7 +148,7 @@ namespace Engine {
 			layout, _countof(layout),                            // _countof: 배열 원소 개수 (여기선 2)
 			vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), // VS 바이트코드: 시맨틱 이름이 VS 입력과 맞는지 검사용
 			&m_inputLayout);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CreateInputLayout"))
 			return false;
 
 		// ---------- 3) 정점 버퍼 ----------
@@ -133,7 +173,7 @@ namespace Engine {
 
 		hr = device->CreateBuffer(&bd, &initData, &m_vertexBuffer); // CPU → GPU 메모리로 복사됨
 
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CreateBuffer(vertex)"))
 			return false;
 
 		// ---------- 4) 인덱스 버퍼 ----------
@@ -153,7 +193,7 @@ namespace Engine {
 		iInit.pSysMem = indices;
 
 		hr = device->CreateBuffer(&ibd, &iInit, &m_indexBuffer);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CreateBuffer(index)"))
 			return false;
 
 		// ---------- 5) 상수 버퍼 ----------
@@ -164,7 +204,7 @@ namespace Engine {
 		cbd.BindFlags = D3D11_BIND_CONSTANT_BUFFER; // 상수 버퍼 용도
 
 		hr = device->CreateBuffer(&cbd, nullptr, &m_constantBuffer); // 초기 데이터 nullptr: 그릴 때마다 채운다
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CreateBuffer(constant)"))
 			return false;
 
 		// ---------- 6) 직교 투영 행렬 ----------
@@ -192,7 +232,7 @@ namespace Engine {
 		sd.MaxLOD = D3D11_FLOAT32_MAX; // 밉맵 단계 제한 없음 (기본값 관례)
 
 		hr = device->CreateSamplerState(&sd, &m_sampler);
-		if (FAILED(hr)) return false;
+		if (Log::Failed(hr, "CreateSamplerState")) return false;
 
 		// ---------- 8) 1x1 흰색 텍스처 ----------
 		//  0xFFFFFFFF = 4바이트 모두 255 → R=G=B=A=255 (흰색, 불투명)
@@ -225,7 +265,7 @@ namespace Engine {
 		rt.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 
 		hr = device->CreateBlendState(&bld, &m_blendState);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CreateBlendState"))
 			return false;
 
 		// 참고: WIC 에서 32bppRGBA 로 읽었으니 "스트레이트 알파"(RGB 와 A 가 따로) 이미지다.

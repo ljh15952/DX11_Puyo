@@ -5,6 +5,8 @@
 //  → Pu 프로젝트 설정을 건드리지 않아도 된다
 #pragma comment(lib, "d3d11.lib")
 
+#include "Log\Log.h"
+
 namespace Engine {
 
 	bool Graphics::Init(HWND hwnd, int width, int height) {
@@ -63,10 +65,11 @@ namespace Engine {
 		//  없는 PC 면 생성 자체가 실패하므로, 디버그 옵션을 빼고 한 번 더 시도한다
 		if (FAILED(hr) && (flags & D3D11_CREATE_DEVICE_DEBUG))
 		{
-			OutputDebugStringW(L"[Graphics] 디버그 레이어 없음 → 끄고 재시도\n"); // VS 출력 창에 찍힌다
+			// 에러가 아니라 "계속 진행 가능한 이상 상황" → Warn 레벨
+			Log::Warn("디버그 레이어 없음 → 끄고 재시도");
 			hr = create(flags & ~D3D11_CREATE_DEVICE_DEBUG);   // ~ = 비트 반전. 그 비트만 끈다
 		}
-		if (FAILED(hr)) return false;
+		if (Log::Failed(hr, "D3D11CreateDeviceAndSwapChain")) return false;
 
 		// 3. 백버퍼에 RTV(이름표) 붙이기
 		// 스왑체인이 만든 백버퍼는 그냥 텍스처라 바로는 그릴 수 없다.
@@ -77,13 +80,13 @@ namespace Engine {
 		//  IID_PPV_ARGS(&p): "받을 인터페이스 종류의 ID" + "받을 포인터 주소" 두 인자를 자동으로 만들어 주는 매크로
 		//  → 타입을 잘못 적는 실수를 컴파일러가 막아 준다
 		hr = m_swapChain->GetBuffer(0, IID_PPV_ARGS(&backBuffer));
-		if (FAILED(hr)) return false;
+		if (Log::Failed(hr, "SwapChain::GetBuffer")) return false;
 
 		hr = m_device->CreateRenderTargetView(
 			backBuffer.Get(), // 대상 텍스처
 			nullptr, // View 설정. nullptr = 텍스처 형식 그대로
 			&m_rtv); // [출력]
-		if (FAILED(hr)) return false;
+		if (Log::Failed(hr, "CreateRenderTargetView")) return false;
 
 		// 4. 뷰포트
 		//  NDC(-1~1) 좌표를 화면 픽셀 좌표로 바꿀 때 쓰는 영역. 지금은 화면 전체

@@ -2,6 +2,8 @@
 #include <wincodec.h> // WIC (Windows Imaging Component): 이미지 파일 디코더
 #include <vector> // std::vector: 크기가 실행 중에 정해지는 배열 (이미지 크기는 파일을 열어 봐야 안다)
 #include <cstdint> // std::uint8_t (0~255, 1바이트)
+#include "Log\Log.h"
+#include "Util\StringUtil.h" // ToUtf8: 경로(wchar_t)를 로그(UTF-8)에 넣을 때
 
 // CLSID_WICImagingFactory 같은 WIC 식별자의 실제 값이 이 lib 에 들어 있다
 #pragma comment(lib, "windowscodecs.lib")
@@ -26,12 +28,12 @@ namespace Engine {
 
 		ComPtr<ID3D11Texture2D> texture; // 지역 변수: 아래 SRV 가 참조를 잡으므로 함수가 끝나도 안 사라진다
 		HRESULT hr = device->CreateTexture2D(&td, &init, &texture);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CreateTexture2D"))
 			return false;
 
 		// nullptr = 텍스처 형식 그대로 보는 기본 SRV
 		hr = device->CreateShaderResourceView(texture.Get(), nullptr, &m_srv);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CreateShaderResourceView"))
 			return false;
 
 		m_width = width;
@@ -48,7 +50,7 @@ namespace Engine {
 		ComPtr<IWICImagingFactory> factory;
 		HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
 			IID_PPV_ARGS(&factory));
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CoCreateInstance(WIC)"))
 			return false;
 
 		// ---------- 2) 파일 열기 → 디코더 ----------
@@ -62,14 +64,18 @@ namespace Engine {
 			&decoder
 		);
 
-		if (FAILED(hr))
-			return false; // ← 경로가 틀리면 대부분 여기서 실패
+		// 경로가 틀리면 대부분 여기서 실패 → hr 설명만으로는 "어느 파일" 인지 모르니 경로도 남긴다
+		if (Log::Failed(hr, "CreateDecoderFromFilename"))
+		{
+			Log::Error("  파일: {}", ToUtf8(path));
+			return false;
+		}
 
 		// ---------- 3) 첫 번째 프레임 ----------
 		//  GIF 처럼 여러 장이 든 형식도 있어서 "몇 번째 장"을 고른다. PNG 는 0번 1장뿐
 		ComPtr<IWICBitmapFrameDecode> frame;
 		hr = decoder->GetFrame(0, &frame);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "GetFrame"))
 			return false;
 
 		// ---------- 4) 픽셀 형식 통일 ----------
@@ -77,7 +83,7 @@ namespace Engine {
 		//  텍스처 형식(R8G8B8A8)에 맞게 무조건 "RGBA 각 8비트"로 변환한다
 		ComPtr<IWICFormatConverter> converter;
 		hr = factory->CreateFormatConverter(&converter);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CreateFormatConverter"))
 			return false;
 
 		hr = converter->Initialize(
@@ -87,7 +93,7 @@ namespace Engine {
 			nullptr, 0.0, // 팔레트 관련 (안 씀)
 			WICBitmapPaletteTypeCustom
 		);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "FormatConverter::Initialize"))
 			return false;
 
 		// ---------- 5) 픽셀을 CPU 배열로 복사 ----------
@@ -102,7 +108,7 @@ namespace Engine {
 			static_cast<UINT>(pixels.size()), // 배열 전체 크기
 			pixels.data() // .data(): vector 안의 실제 배열 주소
 		);
-		if (FAILED(hr))
+		if (Log::Failed(hr, "CopyPixels"))
 			return false;
 
 		// ---------- 6) GPU 텍스처 생성 ----------
