@@ -1,8 +1,7 @@
 #include "PuyoLogic.h"
-#include <Windows.h>   // OutputDebugStringW (나중에 엔진 Log 로 바꿀 자리)
 #include <algorithm>
 #include <iterator>
-#include <string>
+#include "Log\Log.h"
 
 namespace
 {
@@ -129,8 +128,7 @@ void PuyoLogic::UpdateSettle(float dt)
 		int gained = CalcScore(static_cast<int>(m_popping.size()), m_chain);
 		m_score += gained;
 
-		OutputDebugStringW((std::to_wstring(m_chain) + L" 연쇄! +" + std::to_wstring(gained) +
-			L"  (합계 " + std::to_wstring(m_score) + L")\n").c_str());
+		Engine::Log::Info("{} 연쇄! +{} (합계 {})", m_chain, gained, m_score);
 
 		m_phase = Phase::Pop;
 		m_popTimer = 0.0f;

@@ -10,6 +10,11 @@ namespace
 	// using: 긴 이름에 짧은 별명
 	using Engine::Rect;
 	using Engine::Color;
+	using Engine::Vec2;
+	// ※ MakeRect 는 using 이 없어도 불린다: 인자 타입(Engine::Vec2)의 namespace 에서도 함수를 찾아 주기 때문
+	//   (ADL = 인자 의존 탐색. std::cout << x 의 operator<< 가 std:: 없이 찾아지는 것과 같은 원리)
+	//   그래도 "어디서 온 이름인지" 보이도록 적어 둔다
+	using Engine::MakeRect;
 
 	// 뿌요 색 (흰색 시트에 곱해지는 틴트)
 	// constexpr: 컴파일할 때 값이 정해지는 상수 (#define 대신)
@@ -70,8 +75,10 @@ void PuyoView::Draw(Engine::SpriteRenderer& renderer, const PuyoLogic& logic) co
 	const Board& board = logic.GetBoard();
 	const auto& pair = logic.GetPair();
 
-	renderer.DrawRect(Rect{ m_originX, m_originY, kCell * Board::kWidth, kCell * Board::kHeight },
-		Color{ 0.05f, 0.05f, 0.1f, 1.0f });
+	// 보드 크기 (픽셀). 배경·미리보기 위치·연쇄 글자 가운데 정렬에 쓴다
+	const Vec2 boardSize{ kCell * Board::kWidth, kCell * Board::kHeight };
+
+	renderer.DrawRect(MakeRect(m_origin, boardSize), Color{ 0.05f, 0.05f, 0.1f, 1.0f });
 
 	// ■ 람다(lambda): 함수 안에서 만드는 "이름 없는 작은 함수"
 	//   [&] = 바깥 변수(renderer, this 의 멤버 등)를 참조로 가져다 쓴다 ("캡처")
@@ -81,8 +88,10 @@ void PuyoView::Draw(Engine::SpriteRenderer& renderer, const PuyoLogic& logic) co
 		{
 			if (c == PuyoColor::None || y < 0)   // 빈 칸, 보드 위쪽 바깥은 안 그림
 				return;
-			renderer.DrawSprite(m_sheet,
-				Rect{ m_originX + kCell * x, m_originY + kCell * y, kCell, kCell },
+			// 칸 번호(int) → 화면 픽셀(Vec2) 변환은 여기 한 곳에서만
+			//  kCell * x 는 float * int = float 라서 중괄호 안에서도 축소 변환 에러가 안 난다
+			const Vec2 pos = m_origin + Vec2{ kCell * x, kCell * y };
+			renderer.DrawSprite(m_sheet, MakeRect(pos, Vec2{ kCell, kCell }),
 				PuyoFrame(face), ToColor(c));
 		};
 
@@ -123,37 +132,38 @@ void PuyoView::Draw(Engine::SpriteRenderer& renderer, const PuyoLogic& logic) co
 
 	// ---- NEXT 미리보기: 보드 오른쪽 ----
 	// size 를 받게 해서 NEXT(크게)와 NEXT-NEXT(작게)를 같은 람다로
-	auto drawPreview = [&](const PuyoLogic::PairColors& p, float x, float y, float size)
+	auto drawPreview = [&](const PuyoLogic::PairColors& p, Vec2 pos, float size)
 		{
 			// 뒤판 (4px 여백)
-			renderer.DrawRect(Rect{ x - 4, y - 4, size + 8, size * 2 + 8 }, Color{ 0.05f, 0.05f, 0.1f, 1.0f });
+			renderer.DrawRect(MakeRect(pos - Vec2{ 4, 4 }, Vec2{ size + 8, size * 2 + 8 }), Color{ 0.05f, 0.05f, 0.1f, 1.0f });
 			// 나올 때 모양 그대로: child 가 위, pivot 이 아래
-			renderer.DrawSprite(m_sheet, Rect{ x, y,        size, size }, PuyoFrame(FaceNormal), ToColor(p.child));
-			renderer.DrawSprite(m_sheet, Rect{ x, y + size, size, size }, PuyoFrame(FaceNormal), ToColor(p.pivot));
+			const Vec2 cell{ size, size };
+			renderer.DrawSprite(m_sheet, MakeRect(pos,                    cell), PuyoFrame(FaceNormal), ToColor(p.child));
+			renderer.DrawSprite(m_sheet, MakeRect(pos + Vec2{ 0, size }, cell), PuyoFrame(FaceNormal), ToColor(p.pivot));
 		};
 
-	const float previewX = m_originX + kCell * Board::kWidth + 24;
-	drawPreview(logic.GetNextQueue()[0], previewX, m_originY, kCell);
-	drawPreview(logic.GetNextQueue()[1], previewX + 10, m_originY + kCell * 2 + 24, kCell * 0.75f);
+	// 보드 오른쪽 24px 옆
+	const Vec2 previewPos = m_origin + Vec2{ boardSize.x + 24, 0 };
+	drawPreview(logic.GetNextQueue()[0], previewPos, kCell);
+	drawPreview(logic.GetNextQueue()[1], previewPos + Vec2{ 10, kCell * 2 + 24 }, kCell * 0.75f);
 
 	// ---- 점수: NEXT-NEXT 아래 ----
-	const float scoreY = m_originY + kCell * 5;
-	m_font.Draw(renderer, "SCORE", previewX, scoreY);
-	m_font.Draw(renderer, std::format("{:08}", logic.GetScore()), 
-		previewX, scoreY + m_font.GetLineHeight());
+	const Vec2 scorePos = previewPos + Vec2{ 0, kCell * 5 };
+	m_font.Draw(renderer, "SCORE", scorePos);
+	m_font.Draw(renderer, std::format("{:08}", logic.GetScore()),
+		scorePos + Vec2{ 0, m_font.GetLineHeight() });
 
 	// ---- 연쇄 표시: 터지는 동안 보드 한가운데 ----
 	if (logic.GetPhase() == PuyoLogic::Phase::Pop && logic.GetChain() > 0) {
 		std::string text = std::format("{} CHAIN!", logic.GetChain());
 
-		// 가운데 정렬: (보드 폭 - 글자 폭) / 2 만큼 오른쪽으로
-		const float boardW = kCell * Board::kWidth;
-		const float boardH = kCell * Board::kHeight;
-		const float tx = m_originX + (boardW - m_font.MeasureWidth(text)) * 0.5f;
-		const float ty = m_originY + (boardH - m_font.GetLineHeight()) * 0.5f;
+		// 가운데 정렬: (보드 크기 - 글자 크기) / 2 만큼 안쪽으로
+		//  x, y 를 한 번에 계산 → Vec2 연산자 덕분에 식이 수학 공식 모양 그대로
+		const Vec2 textSize{ m_font.MeasureWidth(text), m_font.GetLineHeight() };
+		const Vec2 textPos = m_origin + (boardSize - textSize) * 0.5f;
 
 		// 그림자 → 본문 순서. 2px 어긋난 검은 글자를 먼저 깔면 뿌요 위에서도 읽힌다
-		m_font.Draw(renderer, text, tx + 2, ty + 2, 1.0f, Color{ 0.0f, 0.0f, 0.0f, 0.7f });
-		m_font.Draw(renderer, text, tx, ty, 1.0f, Color{ 1.0f, 0.9f, 0.3f, 1.0f });
+		m_font.Draw(renderer, text, textPos + Vec2{ 2, 2 }, 1.0f, Color{ 0.0f, 0.0f, 0.0f, 0.7f });
+		m_font.Draw(renderer, text, textPos, 1.0f, Color{ 1.0f, 0.9f, 0.3f, 1.0f });
 	}
 }

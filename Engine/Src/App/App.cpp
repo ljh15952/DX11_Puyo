@@ -1,18 +1,30 @@
 #include "App.h"
+#include "Log\Log.h"
 
 namespace Engine {
 
 	bool App::Init(const wchar_t* title, int width, int height) {
+
+		// 실행 위치 기준 상대 경로. VS 에서 실행하면 작업 디렉터리 = Pu 폴더 → Pu\Logs\game.log
+		if (!Log::Init(L"Logs/game.log"))
+			OutputDebugStringW(L"로그 파일을 열지 못했습니다\n"); // 파일만 실패. 출력 창 로그는 계속된다
+		Log::Info("App::Init {}x{}", width, height);
+
 		m_title = title;
 
-		if (!m_window.Create(title, width, height))
+		if (!m_window.Create(title, width, height)) {
+			Log::Error("Window 생성 실패");
 			return false;
+		}
 
-		if (!m_graphics.Init(m_window.GetHwnd(), width, height))
+		if (!m_graphics.Init(m_window.GetHwnd(), width, height)) {
+			Log::Error("m_graphics.Init 실패");
 			return false;
+		}
 
 		if (!m_renderer.Init(m_graphics)) {
-			MessageBoxW(nullptr, L"SpriteRenderer 초기화 실패 (출력 창의 셰이더 에러 확인)", L"Error", MB_OK);
+			Log::Error("SpriteRenderer 초기화 실패");
+			MessageBoxW(nullptr, L"SpriteRenderer 초기화 실패", L"Error", MB_OK);
 			return false;
 		}
 		return true;
@@ -43,6 +55,10 @@ namespace Engine {
 			m_graphics.EndFrame();
 
 		}
+
+		Log::Info("종료");
+		Log::Shutdown();
+
 		return 0;
 	}
 
@@ -82,6 +98,7 @@ namespace Engine {
 
 		if (!m_scene->OnEnter(*this))
 		{
+			Log::Error("ApplySceneChange() 씬 시작 실패");
 			MessageBoxW(nullptr, L"씬 시작 실패", L"Error", MB_OK);
 			return false;
 		}

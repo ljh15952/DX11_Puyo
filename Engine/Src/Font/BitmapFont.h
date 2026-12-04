@@ -20,7 +20,8 @@ namespace Engine {
 		bool Load(ID3D11Device* device, const wchar_t* path,
 			int cellWidth, int cellHeight, char firstChar = ' ', int columns = 16);
 
-		void Draw(SpriteRenderer& renderer, std::string_view text, float x, float y,
+		// pos: 첫 글자의 왼쪽 위 (픽셀). 줄바꿈('\n') 하면 pos.x 로 돌아온다
+		void Draw(SpriteRenderer& renderer, std::string_view text, Vec2 pos,
 			float scale = 1.0f, const Color& color = Colors::White) const;
 
 		// 가운데 정렬 등에 쓴다. 여러 줄이면 가장 긴 줄의 폭

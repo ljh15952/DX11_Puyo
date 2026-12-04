@@ -159,6 +159,7 @@
     <ClInclude Include="Src\Font\BitmapFont.h" />
     <ClInclude Include="Src\Graphics\Graphics.h" />
     <ClInclude Include="Src\Input\Input.h" />
+    <ClInclude Include="Src\Log\Log.h" />
     <ClInclude Include="Src\Math\MathTypes.h" />
     <ClInclude Include="Src\Scene\Scene.h" />
     <ClInclude Include="Src\Sprite\SpriteRenderer.h" />
@@ -172,6 +173,7 @@
     <ClCompile Include="Src\Font\BitmapFont.cpp" />
     <ClCompile Include="Src\Graphics\Graphics.cpp" />
     <ClCompile Include="Src\Input\Input.cpp" />
+    <ClCompile Include="Src\Log\Log.cpp" />
     <ClCompile Include="Src\Sprite\SpriteRenderer.cpp" />
     <ClCompile Include="Src\Texture\Texture.cpp" />
     <ClCompile Include="Src\Timer\Timer.cpp" />

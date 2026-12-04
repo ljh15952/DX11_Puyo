@@ -15,7 +15,8 @@ class PuyoView {
 
 public:
 	bool Load(ID3D11Device* device);
-	void SetOrigin(float x, float y) { m_originX = x; m_originY = y; }
+	// origin = 보드 왼쪽 위 (픽셀)
+	void SetOrigin(Engine::Vec2 origin) { m_origin = origin; }
 
 	// 얼굴(깜빡임·웃음)은 "보이는 것" 이라 View 가 관리. happy = 스페이스를 누르고 있는가
 	void Update(float totalTime, bool happy);
@@ -26,8 +27,7 @@ public:
 private:
 	Engine::Texture m_sheet;
 	Engine::BitmapFont m_font;
-	float m_originX = 280.0f; // (800 - 6*40) / 2
-	float m_originY = 60.0f;
+	Engine::Vec2 m_origin{ 280.0f, 60.0f }; // x = (800 - 6*40) / 2
 	int m_face = 0;
 
 };

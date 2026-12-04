@@ -19,20 +19,20 @@ namespace Engine {
 		return true;
 	}
 
-	void BitmapFont::Draw(SpriteRenderer& renderer, std::string_view text, float x, float y, float scale, const Color& color) const
+	void BitmapFont::Draw(SpriteRenderer& renderer, std::string_view text, Vec2 pos, float scale, const Color& color) const
 	{
 		const float w = m_cellW * scale;
 		const float h = m_cellH * scale;
 
 		// 펜(pen): 다음 글자를 찍을 위치. 한 글자 찍을 때마다 오른쪽으로 한 칸
-		float penX = x;
-		float penY = y;
+		//  pos 는 값으로 받은 복사본이라 직접 움직여도 되지만, 줄바꿈 때 "처음 x" 가 필요해서 따로 둔다
+		Vec2 pen = pos;
 
 		for (char ch : text) {
 			if (ch == '\n') {
 				// 줄바꿈: 왼쪽 끝으로 돌아가고 한 줄 아래로
-				penX = x;
-				penY += h;
+				pen.x = pos.x;
+				pen.y += h;
 				continue;
 			}
 
@@ -51,9 +51,9 @@ namespace Engine {
 					m_cellW,
 					m_cellH
 				};
-				renderer.DrawSprite(m_texture, Rect{ penX, penY, w, h }, source, color);
+				renderer.DrawSprite(m_texture, MakeRect(pen, Vec2{ w, h }), source, color);
 			}
-			penX += w; // 고정폭: 어떤 글자든 같은 폭만큼 전진
+			pen.x += w; // 고정폭: 어떤 글자든 같은 폭만큼 전진
 		}
 
 	}
