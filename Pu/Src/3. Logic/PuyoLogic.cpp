@@ -62,6 +62,10 @@ void PuyoLogic::Update(float dt, const PlayerInput& input)
 
 void PuyoLogic::LoadTestBoard()
 {
+	// 착지·연쇄 진행 중에 보드를 바꾸면 m_popping 등 진행 중 상태와 어긋난다 → 조작 중일 때만 허용
+	if (m_phase != Phase::Control)
+		return;
+
 	// 빨강을 4열(x=4)에 떨어뜨리면 2연쇄가 되는 배치
 	//   y10:  . B B B . .
 	//   y11:  B R R R . .
@@ -149,8 +153,8 @@ void PuyoLogic::UpdatePop(float dt)
 		return;
 
 	m_board.ClearCells(m_popping);
-	m_popping.clear();             // ← 추가
-	m_phase = Phase::Settle; // ← 추가
+	m_popping.clear();
+	m_phase = Phase::Settle;
 	m_settleTimer = 0.0f;
 }
 

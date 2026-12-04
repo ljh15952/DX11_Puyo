@@ -1,6 +1,6 @@
 #pragma once
 #include <Windows.h>
-#include "..\Input\Input.h"
+#include "Input\Input.h"
 /*
 윈도우 생성
 1. 창 클래스 등록 (RegisterClassExW)

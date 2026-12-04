@@ -1,5 +1,6 @@
 #pragma once
-#include "..\..\..\Engine\Src\Texture\Texture.h"
+#include "Texture\Texture.h"
+#include "Font\BitmapFont.h"
 
 // 전방 선언 : 참조로만 받으므로 include 불필요
 namespace Engine { class SpriteRenderer; }   // namespace 안 클래스의 전방 선언
@@ -24,6 +25,7 @@ public:
 
 private:
 	Engine::Texture m_sheet;
+	Engine::BitmapFont m_font;
 	float m_originX = 280.0f; // (800 - 6*40) / 2
 	float m_originY = 60.0f;
 	int m_face = 0;

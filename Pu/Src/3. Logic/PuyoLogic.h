@@ -2,9 +2,9 @@
 #include <array>
 #include <random>
 #include <vector>
-#include "../2. Board/Board.h"
+#include "2. Board/Board.h"
 
-// -------------------------------------------------------------- -
+// ---------------------------------------------------------------
 // 플레이어의 "의도". 키보드가 아니라 "무엇을 하고 싶은가"
 //  로직은 키보드를 모른다 → AI·리플레이·2P 패드가 이 구조체만 채우면 같은 로직을 움직인다
 //  left/right/rotate 는 "이번 프레임에 막 눌렀다", softDrop 은 "누르고 있다"
@@ -95,4 +95,6 @@ private:
 	bool m_gameOver = false; // 씬 전환은 로직이 하지 않는다 → "끝났다" 고 표시만 하고 GameScene 이 보고 판단
 
 	std::mt19937 m_rng{ std::random_device{}() };
+
+
 };

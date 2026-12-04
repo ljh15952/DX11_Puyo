@@ -1,7 +1,8 @@
 #include "PuyoView.h"
-#include "..\3. Logic\PuyoLogic.h"
-#include "..\..\..\Engine\Src\Sprite\SpriteRenderer.h"   // 여기서는 실제로 함수를 부르므로 include
+#include "3. Logic\PuyoLogic.h"
+#include "Sprite\SpriteRenderer.h"   // 여기서는 실제로 함수를 부르므로 include
 #include <cmath>
+#include <format>   // std::format (C++20)
 #include <string>
 
 namespace
@@ -42,10 +43,18 @@ namespace
 
 bool PuyoView::Load(ID3D11Device* device)
 {
-	if (m_sheet.Load(device, L"Assets/puyo_sheet.png"))
-		return true;
-	MessageBoxW(nullptr, L"Assets/puyo_sheet.png 를 읽지 못했습니다", L"Error", MB_OK);
-	return false;
+	if (!m_sheet.Load(device, L"Assets/puyo_sheet.png"))
+	{
+		MessageBoxW(nullptr, L"Assets/puyo_sheet.png 를 읽지 못했습니다", L"Error", MB_OK);
+		return false;
+	}
+	// 칸 20x32, 첫 글자 ' ', 16열 (기본값)
+	if (!m_font.Load(device, L"Assets/font_ascii.png", 20, 32))
+	{
+		MessageBoxW(nullptr, L"Assets/font_ascii.png 를 읽지 못했습니다", L"Error", MB_OK);
+		return false;
+	}
+	return true;
 }
 
 void PuyoView::Update(float totalTime, bool happy)
@@ -61,12 +70,6 @@ void PuyoView::Draw(Engine::SpriteRenderer& renderer, const PuyoLogic& logic) co
 	const Board& board = logic.GetBoard();
 	const auto& pair = logic.GetPair();
 
-	// ↓ GameScene::Draw 의 본문을 옮기고 이름만 바꾼다
-	//   m_originX → m_originX,  m_originY → m_originY,  m_sheet → m_sheet
-	//   board → board,  pair → pair,  logic.GetPopping() → logic.GetPopping()
-	//   logic.GetPopTimer() → logic.GetPopTimer(),  logic.GetNextQueue() → logic.GetNextQueue()
-	//  logic.GetPhase() == PuyoLogic::Phase::Control → logic.GetPhase() == PuyoLogic::Phase::Control
-	//   drawPreview 람다 인자: const PairColors& → const PuyoLogic::PairColors&
 	renderer.DrawRect(Rect{ m_originX, m_originY, kCell * Board::kWidth, kCell * Board::kHeight },
 		Color{ 0.05f, 0.05f, 0.1f, 1.0f });
 
@@ -132,4 +135,25 @@ void PuyoView::Draw(Engine::SpriteRenderer& renderer, const PuyoLogic& logic) co
 	const float previewX = m_originX + kCell * Board::kWidth + 24;
 	drawPreview(logic.GetNextQueue()[0], previewX, m_originY, kCell);
 	drawPreview(logic.GetNextQueue()[1], previewX + 10, m_originY + kCell * 2 + 24, kCell * 0.75f);
+
+	// ---- 점수: NEXT-NEXT 아래 ----
+	const float scoreY = m_originY + kCell * 5;
+	m_font.Draw(renderer, "SCORE", previewX, scoreY);
+	m_font.Draw(renderer, std::format("{:08}", logic.GetScore()), 
+		previewX, scoreY + m_font.GetLineHeight());
+
+	// ---- 연쇄 표시: 터지는 동안 보드 한가운데 ----
+	if (logic.GetPhase() == PuyoLogic::Phase::Pop && logic.GetChain() > 0) {
+		std::string text = std::format("{} CHAIN!", logic.GetChain());
+
+		// 가운데 정렬: (보드 폭 - 글자 폭) / 2 만큼 오른쪽으로
+		const float boardW = kCell * Board::kWidth;
+		const float boardH = kCell * Board::kHeight;
+		const float tx = m_originX + (boardW - m_font.MeasureWidth(text)) * 0.5f;
+		const float ty = m_originY + (boardH - m_font.GetLineHeight()) * 0.5f;
+
+		// 그림자 → 본문 순서. 2px 어긋난 검은 글자를 먼저 깔면 뿌요 위에서도 읽힌다
+		m_font.Draw(renderer, text, tx + 2, ty + 2, 1.0f, Color{ 0.0f, 0.0f, 0.0f, 0.7f });
+		m_font.Draw(renderer, text, tx, ty, 1.0f, Color{ 1.0f, 0.9f, 0.3f, 1.0f });
+	}
 }

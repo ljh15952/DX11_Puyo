@@ -1,5 +1,5 @@
 #include "GameScene.h"
-#include "..\TitleScene\TitleScene.h"
+#include "1. Scene\TitleScene\TitleScene.h"
 #include "App\App.h"
 
 bool GameScene::OnEnter(Engine::App& app)

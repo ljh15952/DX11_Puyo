@@ -1,0 +1,76 @@
+#include "BitmapFont.h"
+#include "Sprite\SpriteRenderer.h"
+#include <algorithm>
+
+namespace Engine {
+
+	bool BitmapFont::Load(ID3D11Device* device, const wchar_t* path, int cellWidth, int cellHeight, char firstChar, int columns)
+	{
+		if (!m_texture.Load(device, path))
+			return false;
+		m_cellW = static_cast<float>(cellWidth);
+		m_cellH = static_cast<float>(cellHeight);
+		m_firstChar = firstChar;
+		m_columns = columns;
+
+		// 행 수는 이미지 높이로 계산한다 → 시트에 행을 추가해도 코드를 안 고쳐도 된다
+		int rows = static_cast<int>(m_texture.GetHeight()) / cellHeight;
+		m_glyphCount = m_columns * rows;
+		return true;
+	}
+
+	void BitmapFont::Draw(SpriteRenderer& renderer, std::string_view text, float x, float y, float scale, const Color& color) const
+	{
+		const float w = m_cellW * scale;
+		const float h = m_cellH * scale;
+
+		// 펜(pen): 다음 글자를 찍을 위치. 한 글자 찍을 때마다 오른쪽으로 한 칸
+		float penX = x;
+		float penY = y;
+
+		for (char ch : text) {
+			if (ch == '\n') {
+				// 줄바꿈: 왼쪽 끝으로 돌아가고 한 줄 아래로
+				penX = x;
+				penY += h;
+				continue;
+			}
+
+			// unsigned char 로 바꾸는 이유
+			// MSVC 의 char 는 부호 있음(-128~127). 128 이상의 바이트(UTF-8 한글 조각 등)는
+			// 음수가 되어 index 가 이상한 값이 된다 → 0~255 로 읽도록 바꾼 뒤 뺀다
+			int index = static_cast<unsigned char>(ch) - static_cast<unsigned char>(m_firstChar);
+
+			// 공백은 그릴 게 없다(칸은 차지). 시트에 없는 글자도 건너뛴다
+			if (ch != ' ' && index >= 0 && index < m_glyphCount) {
+				const float col = static_cast<float>(index % m_columns);
+				const float row = static_cast<float>(index / m_columns);
+				Rect source{
+					col * m_cellW,
+					row * m_cellH,
+					m_cellW,
+					m_cellH
+				};
+				renderer.DrawSprite(m_texture, Rect{ penX, penY, w, h }, source, color);
+			}
+			penX += w; // 고정폭: 어떤 글자든 같은 폭만큼 전진
+		}
+
+	}
+
+	float BitmapFont::MeasureWidth(std::string_view text, float scale) const
+	{
+		// 고정폭이라 "가장 긴 줄의 글자 수 × 칸 폭" 이면 끝
+		size_t longest = 0;
+		size_t current = 0;
+		for (char ch : text) {
+			if (ch == '\n') {
+				current = 0;
+				continue;
+			}
+			longest = std::max(longest, ++current);
+		}
+		return static_cast<float>(longest) * m_cellW * scale;
+	}
+
+}

@@ -1,8 +1,8 @@
 #pragma once
-#include "..\Graphics\Graphics.h"
+#include "Graphics\Graphics.h"
 #include <DirectXMath.h> // MS 의 SIMD 수학 라이브러리 (벡터·행렬). 헤더만 있어서 lib 링크 불필요
-#include "..\Texture\Texture.h"
-#include "..\Math\MathTypes.h"
+#include "Texture\Texture.h"
+#include "Math\MathTypes.h"
 
 /*
 단계	내용										새로 배우는 것

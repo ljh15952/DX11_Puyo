@@ -1,11 +1,11 @@
 #pragma once
 #include <memory>    // std::unique_ptr
 #include <string>
-#include "..\Window\Window.h"
-#include "..\Graphics\Graphics.h"
-#include "..\Timer\Timer.h"
-#include "..\Sprite\SpriteRenderer.h"
-#include "..\Scene\Scene.h"
+#include "Window\Window.h"
+#include "Graphics\Graphics.h"
+#include "Timer\Timer.h"
+#include "Sprite\SpriteRenderer.h"
+#include "Scene\Scene.h"
 
 namespace Engine {
 

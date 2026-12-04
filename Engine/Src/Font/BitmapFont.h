@@ -1,0 +1,41 @@
+#pragma once
+#include <string_view>
+#include "Texture\Texture.h"
+#include "Math\MathTypes.h"
+
+namespace Engine {
+
+	class SpriteRenderer; // 전방 선언
+
+	// ---------------------------------------------------------------
+	// 고정폭 비트맵 폰트: 글자 그림이 격자로 나열된 시트 1장
+	//  글자 c 의 칸 번호 = c - firstChar
+	//  칸 번호 → (열, 행) = (번호 % columns, 번호 / columns)
+	//  ASCII 전용. 한글·일본어는 글자 수가 수천 개라 다른 방식이 필요 (나중 단계)
+	// ---------------------------------------------------------------
+	class BitmapFont {
+
+	public:
+		// firstChar: 시트의 첫 칸에 있는 글자 (보통 ' ' = 32. 그 앞은 제어 문자라 그릴 게 없다)
+		bool Load(ID3D11Device* device, const wchar_t* path,
+			int cellWidth, int cellHeight, char firstChar = ' ', int columns = 16);
+
+		void Draw(SpriteRenderer& renderer, std::string_view text, float x, float y,
+			float scale = 1.0f, const Color& color = Colors::White) const;
+
+		// 가운데 정렬 등에 쓴다. 여러 줄이면 가장 긴 줄의 폭
+		float MeasureWidth(std::string_view text, float scale = 1.0f) const;
+		float GetLineHeight(float scale = 1.0f) const { return m_cellH * scale; }
+
+	private:
+		Texture m_texture;
+		
+		float m_cellW = 0.0f;
+		float m_cellH = 0.0f;
+		char m_firstChar = ' ';
+		int m_columns = 16;   // 시트의 열 수.
+		int m_glyphCount = 0;   // 시트에 들어 있는 글자 수.
+
+	};
+
+}

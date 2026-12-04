@@ -1,5 +1,5 @@
 #include "TitleScene.h"
-#include "..\GameScene\GameScene.h"
+#include "1. Scene\GameScene\GameScene.h"
 #include "App\App.h"
 #include <iterator>
 #include <cmath>
