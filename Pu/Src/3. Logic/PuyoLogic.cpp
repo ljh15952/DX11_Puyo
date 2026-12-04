@@ -38,6 +38,7 @@ void PuyoLogic::Start()
 		p = RandomPair();
 	SpawnPair();
 	m_phase = Phase::Control;
+	m_maxChain = 0;
 }
 
 void PuyoLogic::Update(float dt, const PlayerInput& input)
@@ -125,6 +126,8 @@ void PuyoLogic::UpdateSettle(float dt)
 	if (!m_popping.empty()) {
 		++m_chain;
 
+		m_maxChain = std::max(m_maxChain, m_chain);
+
 		int gained = CalcScore(static_cast<int>(m_popping.size()), m_chain);
 		m_score += gained;
 
@@ -139,6 +142,7 @@ void PuyoLogic::UpdateSettle(float dt)
 	// 더 이상 움직이는 게 없다 = 다 내려앉음 → 다음 쌍
 	if (!SpawnPair()) {
 		m_gameOver = true; // ChangeScene 대신 표시만
+		Engine::Log::Info("게임 오버: 점수 {}, 최대 {} 연쇄", m_score, m_maxChain);
 		return;
 	}
 	m_phase = Phase::Control;

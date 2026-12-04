@@ -166,4 +166,15 @@ void PuyoView::Draw(Engine::SpriteRenderer& renderer, const PuyoLogic& logic) co
 		m_font.Draw(renderer, text, textPos + Vec2{ 2, 2 }, 1.0f, Color{ 0.0f, 0.0f, 0.0f, 0.7f });
 		m_font.Draw(renderer, text, textPos, 1.0f, Color{ 1.0f, 0.9f, 0.3f, 1.0f });
 	}
+
+	// ---- 게임 오버: 보드를 어둡게 덮고 가운데에 글자 ----
+	if (logic.IsGameOver()) {
+		renderer.DrawRect(MakeRect(m_origin, boardSize), Color{ 0.0f, 0.0f, 0.0f, 0.6f });
+
+		constexpr std::string_view kText = "GAME OVER";
+		const Vec2 textSize{ m_font.MeasureWidth(kText), m_font.GetLineHeight() };
+		const Vec2 textPos = m_origin + (boardSize - textSize) * 0.5f;
+		m_font.Draw(renderer, kText, textPos + Vec2{ 2, 2 }, 1.0f, Color{ 0.0f, 0.0f, 0.0f, 0.7f });
+		m_font.Draw(renderer, kText, textPos, 1.0f, Color{ 1.0f, 0.35f, 0.35f, 1.0f });
+	}
 }

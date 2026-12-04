@@ -158,6 +158,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Src\1. Scene\ResultScene\ResultScene.cpp" />
     <ClCompile Include="Src\2. Board\Board.cpp" />
     <ClCompile Include="Src\1. Scene\GameScene\GameScene.cpp" />
     <ClCompile Include="Src\3. Logic\PuyoLogic.cpp" />
@@ -166,6 +167,7 @@
     <ClCompile Include="Src\1. Scene\TitleScene\TitleScene.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Src\1. Scene\ResultScene\ResultScene.h" />
     <ClInclude Include="Src\2. Board\Board.h" />
     <ClInclude Include="Src\1. Scene\GameScene\GameScene.h" />
     <ClInclude Include="Src\1. Scene\TitleScene\TitleScene.h" />

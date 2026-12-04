@@ -13,4 +13,6 @@ public:
 private:
 	PuyoLogic m_logic;
 	PuyoView  m_view;
+
+	float m_gameOverTimer = 0.0f;
 };

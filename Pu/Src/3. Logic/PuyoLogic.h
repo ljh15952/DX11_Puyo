@@ -64,9 +64,10 @@ public:
 	const std::vector<Cell>& GetPopping() const { return m_popping; }
 	Phase GetPhase() const { return m_phase; }
 	float GetPopTimer() const { return m_popTimer; }
-	int   GetScore() const { return m_score; }
-	int   GetChain() const { return m_chain; }
-	bool  IsGameOver() const { return m_gameOver; }
+	int GetScore() const { return m_score; }
+	int GetChain() const { return m_chain; }
+	bool IsGameOver() const { return m_gameOver; }
+	int GetMaxChain() const { return m_maxChain; }
 
 private:
 	void UpdateControl(float dt, const PlayerInput& input);
@@ -96,5 +97,5 @@ private:
 
 	std::mt19937 m_rng{ std::random_device{}() };
 
-
+	int m_maxChain = 0; // 이번 판의 최고 연쇄 (결과 화면용)
 };
