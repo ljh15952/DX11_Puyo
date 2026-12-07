@@ -1,12 +1,7 @@
+#include "pch.h"
 #include "PauseScene.h"
-#include "1. Scene\GameScene\GameScene.h"
 #include "1. Scene\TitleScene\TitleScene.h"
-#include "App\App.h"
-#include "Sprite\SpriteRenderer.h"
-#include <algorithm>
-#include <format>
-#include <iterator>
-#include <string>
+#include "1. Scene\GameScene\GameScene.h"
 
 namespace {
 	using Engine::Vec2;

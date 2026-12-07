@@ -1,3 +1,4 @@
+#include "pch.h"
 #include "Board.h"
 
 bool Board::IsInside(int x, int y) const

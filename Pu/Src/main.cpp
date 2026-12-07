@@ -1,6 +1,4 @@
-﻿#include <Windows.h>
-#include <memory>
-#include "App\App.h"
+﻿#include "pch.h"
 #include "1. Scene\TitleScene\TitleScene.h"
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)

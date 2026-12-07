@@ -1,10 +1,6 @@
+#include "pch.h"
 #include "PuyoView.h"
 #include "3. Logic\PuyoLogic.h"
-#include "Sprite\SpriteRenderer.h"   // 여기서는 실제로 함수를 부르므로 include
-#include <cmath>
-#include <format>   // std::format (C++20)
-#include <string>
-#include "Resource\ResourceCache.h"
 
 namespace
 {

@@ -1,6 +1,5 @@
 #pragma once
-#include "Scene\Scene.h"
-#include "Font\BitmapFont.h"
+#include "Engine.h"
 
 class ResultScene : public Engine::Scene
 {

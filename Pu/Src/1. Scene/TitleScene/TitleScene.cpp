@@ -1,8 +1,6 @@
+#include "pch.h"
 #include "TitleScene.h"
 #include "1. Scene\GameScene\GameScene.h"
-#include "App\App.h"
-#include <iterator>
-#include <cmath>
 
 namespace {
 	

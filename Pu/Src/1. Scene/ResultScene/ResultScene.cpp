@@ -1,10 +1,7 @@
+#include "pch.h"
 #include "ResultScene.h"
 #include "1. Scene\TitleScene\TitleScene.h"
 #include "1. Scene\GameScene\GameScene.h"
-#include "App\App.h"
-#include "Sprite\SpriteRenderer.h"
-#include <cmath>
-#include <format>
 
 using Engine::Vec2;
 using Engine::Color;

@@ -156,6 +156,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="Src\App\App.h" />
+    <ClInclude Include="Src\Engine.h" />
     <ClInclude Include="Src\Font\BitmapFont.h" />
     <ClInclude Include="Src\Graphics\Graphics.h" />
     <ClInclude Include="Src\Input\Input.h" />

@@ -1,7 +1,5 @@
+#include "pch.h"
 #include "PuyoLogic.h"
-#include <algorithm>
-#include <iterator>
-#include "Log\Log.h"
 
 namespace
 {

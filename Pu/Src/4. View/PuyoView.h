@@ -1,9 +1,6 @@
 #pragma once
-#include "Texture\Texture.h"
-#include "Font\BitmapFont.h"
+#include "Engine.h"
 
-// 전방 선언 : 참조로만 받으므로 include 불필요
-namespace Engine { class SpriteRenderer; class ResourceCache; }   // namespace 안 클래스의 전방 선언
 class PuyoLogic;
 
 // ---------------------------------------------------------------

@@ -1,6 +1,5 @@
 #pragma once
-#include "Scene\Scene.h"
-#include "Font\BitmapFont.h"
+#include "Engine.h"
 
 // 게임 위에 얹히는 씬. 자기 배경을 반투명으로 그려서 아래 게임 화면이 비쳐 보인다
 

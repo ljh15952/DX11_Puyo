@@ -1,7 +1,5 @@
 #pragma once
-#include "Scene\Scene.h"
-#include "Texture\Texture.h"
-#include <memory>
+#include "Engine.h"
 
 class TitleScene : public Engine::Scene {
 public:

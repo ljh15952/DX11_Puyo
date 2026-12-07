@@ -1,7 +1,6 @@
+#include "pch.h"
 #include "GameScene.h"
-#include "1. Scene\TitleScene\TitleScene.h"
 #include "1. Scene\ResultScene\ResultScene.h"
-#include "App\App.h"
 #include "1. Scene\PauseScene\PauseScene.h"
 
 bool GameScene::OnEnter()
