@@ -7,6 +7,7 @@
 #include "Sprite\SpriteRenderer.h"
 #include "Scene\Scene.h"
 #include "Resource\ResourceCache.h"
+#include <vector>
 
 namespace Engine {
 
@@ -31,9 +32,10 @@ namespace Engine {
 
 		void Quit();
 
-		// 씬 교체 "예약". 실제 교체는 다음 프레임 시작에 (위 설명 참고)
-		// 씬 안에서: app.ChangeScene(std::make_unique<TitleScene>());
-		void ChangeScene(std::unique_ptr<Scene> next);
+		// 씬 교체 "예약" 3종. 실제 처리는 다음 프레임 맨 앞 (같은 프레임에 여러 번 부르면 마지막 것이 이긴다)
+		void ChangeScene(std::unique_ptr<Scene> next); // 스택을 전부 비우고 이 씬 하나로
+		void PushScene(std::unique_ptr<Scene> next); // 맨 위에 얹기. 아래 씬은 멈춘 채 그려진다
+		void PopScene(); // 맨 위 씬 치우기 → 아래 씬이 다시 움직인다
 
 		// ---- 씬이 쓰는 엔진 기능 ----
 		const Input& GetInput() const { return m_window.GetInput(); }
@@ -56,15 +58,22 @@ namespace Engine {
 		SpriteRenderer m_renderer;
 		ResourceCache m_resources;
 		Timer m_timer;
-		std::unique_ptr<Scene> m_scene;
-
-		std::unique_ptr<Scene> m_nextScene; // 교체 예약된 씬 (없으면 nullptr)
 
 		std::wstring m_title;
 		float m_fpsTimer = 0.0f;
 		int m_frameCount = 0;
 
 		bool ApplySceneChange(); // 예약된 씬이 있으면 교체. OnEnter 실패 시 false
+
+		// 씬 스택: vector 의 back() 이 "맨 위" = 지금 입력을 받는 씬
+		// [0] GameScene  ← 멈춤 (Draw 만)
+		// [1] PauseScene ← 맨 위 (Update + Draw)
+		std::vector<std::unique_ptr<Scene>> m_scenes;   // m_scene 대신
+
+		// 클래스 안에 선언한 enum class: App 안에서만 쓰는 이름이라 밖을 더럽히지 않는다
+		enum class SceneOp { None, Change, Push, Pop };
+		SceneOp m_pendingOp = SceneOp::None; // 예약된 동작
+		std::unique_ptr<Scene> m_nextScene; // Change/Push 할 씬 (Pop 이면 nullptr)
 	};
 
 

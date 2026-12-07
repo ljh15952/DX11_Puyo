@@ -47,12 +47,16 @@ namespace Engine {
 
 			m_timer.Tick();
 			float dt = m_timer.GetDeltaTime();
-			
+
 			UpdateFps(dt);
 
-			m_scene->Update(*this, dt);
+			// 입력·로직은 맨 위 씬만 → 아래 GameScene 은 Update 가 안 불려서 "멈춘다"
+			m_scenes.back()->Update(*this, dt);
 			m_graphics.BeginFrame(0.0f, 0.0f, 0.0f);
-			m_scene->Draw(*this, m_renderer);
+			// 그리기는 아래 → 위 순서로 전부 (나중에 그린 것이 위에 덮인다 = "화가 알고리즘")
+			// const auto& : unique_ptr 를 복사하지 않고(복사 불가) 참조로 본다
+			for (const auto& scene : m_scenes)
+				scene->Draw(*this, m_renderer);
 
 			m_graphics.EndFrame();
 
@@ -71,8 +75,20 @@ namespace Engine {
 
 	void App::ChangeScene(std::unique_ptr<Scene> next)
 	{
-		// 같은 프레임에 두 번 부르면 마지막 것이 이긴다 (먼저 예약된 씬은 여기서 자동 delete)
+		m_pendingOp = SceneOp::Change;
 		m_nextScene = std::move(next);
+	}
+
+	void App::PushScene(std::unique_ptr<Scene> next)
+	{
+		m_pendingOp = SceneOp::Push;
+		m_nextScene = std::move(next);
+	}
+
+	void App::PopScene()
+	{
+		m_pendingOp = SceneOp::Pop;
+		m_nextScene.reset(); // 같은 프레임에 먼저 예약된 씬이 있었다면 취소 (unique_ptr::reset = delete 후 nullptr)
 	}
 
 	void App::UpdateFps(float dt) {
@@ -88,29 +104,56 @@ namespace Engine {
 
 	bool App::ApplySceneChange()
 	{
-		if (!m_nextScene)
-			return true;
-
-		if (m_scene)
-			m_scene->OnExit(*this);
-
-		// 예약 칸에서 먼저 "꺼낸다" (소유권을 지역 변수로 이동 → m_nextScene 은 nullptr)
-		// OnEnter 안에서 ChangeScene 을 불러도 m_nextScene 에 "다음 예약" 으로 들어갈 뿐,
-		// 지금 시작 중인 씬(next)은 안전하다. 그 예약은 다음 프레임 맨 앞에서 처리된다
+		// 예약을 지역 변수로 "꺼내고" 칸을 비운다
+		// → OnEnter 안에서 또 예약해도 다음 프레임 몫이 될 뿐, 지금 처리 중인 것과 섞이지 않는다
+		const SceneOp op = m_pendingOp;
+		m_pendingOp = SceneOp::None;
 		std::unique_ptr<Scene> next = std::move(m_nextScene);
 
-		// ① 이전 씬이 살아 있는 동안 새 씬 시작 (공유 텍스처 재로드 방지)
-		if (!next->OnEnter(*this)) {
+		// 실패 처리가 Push/Change 두 곳에 필요해서 람다로 한 번만 쓴다
+		auto fail = [] {
 			Log::Error("ApplySceneChange() 씬 시작 실패");
 			MessageBoxW(nullptr, L"씬 시작 실패\n자세한 내용은 Logs 폴더의 로그를 보세요", L"Error", MB_OK);
 			return false;
-		}
-		// ② 교체: 이전 씬 소멸 → 이전 씬이 들고 있던 shared_ptr 들의 카운트 -1
-		m_scene = std::move(next); // m_nextScene 은 다시 nullptr
+			};
 
-		// ③ 이제 아무도 안 쓰는 것만 정리
-		m_resources.ReleaseUnused();
-		return true;
+		switch (op) {
+		case SceneOp::Push:
+			// 아래 씬은 OnExit 하지 않는다: 끝난 게 아니라 "멈춘" 것
+			if (!next->OnEnter(*this))
+				return fail();
+			m_scenes.push_back(std::move(next));
+			return true;
+
+		case SceneOp::Pop:
+			// 마지막 한 장은 못 치운다 (스택이 비면 back() 이 없는 원소를 가리킨다 → 크래시)
+			if (m_scenes.size() <= 1) {
+				Log::Warn("PopScene: 남은 씬이 하나뿐이라 무시");
+				return true;
+			}
+			m_scenes.back()->OnExit(*this);
+			m_scenes.pop_back(); // unique_ptr 가 빠지면서 씬 delete
+			m_resources.ReleaseUnused();
+			return true;
+
+		case SceneOp::Change:
+			// 위에서부터 차례로 OnExit
+			// rbegin()/rend() = "역방향 반복자". ++ 하면 뒤(맨 위)에서 앞(맨 아래)으로 간다
+			for (auto it = m_scenes.rbegin(); it != m_scenes.rend(); ++it) {
+				(*it)->OnExit(*this);
+			}
+
+			// 새 씬 시작(이전 씬 살아 있음) → 이전 씬 전부 소멸 → 정리
+			if (!next->OnEnter(*this))
+				return fail();
+			m_scenes.clear();
+			m_scenes.push_back(std::move(next));
+			m_resources.ReleaseUnused();
+			return true;
+		}
+
+		return true; // enum 에 없는 값이 들어올 일은 없지만, "모든 경로가 값을 반환" 경고 방지
+
 	}
 
 }

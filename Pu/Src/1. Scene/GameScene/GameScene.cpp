@@ -2,6 +2,7 @@
 #include "1. Scene\TitleScene\TitleScene.h"
 #include "1. Scene\ResultScene\ResultScene.h"
 #include "App\App.h"
+#include "1. Scene\PauseScene\PauseScene.h"
 
 bool GameScene::OnEnter(Engine::App& app)
 {
@@ -17,7 +18,7 @@ void GameScene::Update(Engine::App& app, float dt)
 
 	if (input.IsPressed(VK_ESCAPE))
 	{
-		app.ChangeScene(std::make_unique<TitleScene>());
+		app.PushScene(std::make_unique<PauseScene>()); // Change 가 아니라 Push
 		return;
 	}
 
@@ -44,7 +45,7 @@ void GameScene::Update(Engine::App& app, float dt)
 		// 연출 시간: 바로 넘기면 "왜 졌는지" 볼 틈이 없다. Enter 로 건너뛸 수 있게
 		constexpr float kGameOverWait = 2.0f;
 		m_gameOverTimer += dt;
-		if(m_gameOverTimer >= kGameOverWait || input.IsPressed(VK_RETURN))
+		if (m_gameOverTimer >= kGameOverWait || input.IsPressed(VK_RETURN))
 			app.ChangeScene(std::make_unique<ResultScene>(m_logic.GetScore(), m_logic.GetMaxChain()));
 	}
 }
