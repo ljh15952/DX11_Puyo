@@ -8,6 +8,8 @@ namespace {
 	
 	using Engine::Rect;
 	using Engine::Color;
+	using Engine::Vec2;
+	using Engine::MakeRect;
 
 	// 타이틀에 늘어놓을 뿌요 색 (GameScene 과 같은 값. 지금은 복사, 나중에 공용 헤더로 빼도 좋다)
 	constexpr Color kColors[] = {
@@ -20,9 +22,9 @@ namespace {
 
 }
 
-bool TitleScene::OnEnter(Engine::App& app)
+bool TitleScene::OnEnter()
 {
-	auto& res = app.GetResources();
+	auto& res = GetResources();
 	m_logo = res.GetTexture(L"Assets/title_logo.png");
 	m_pressEnter = res.GetTexture(L"Assets/press_enter.png");
 	m_puyoSheet = res.GetTexture(L"Assets/puyo_sheet.png");
@@ -30,27 +32,28 @@ bool TitleScene::OnEnter(Engine::App& app)
 	return m_logo && m_pressEnter && m_puyoSheet;
 }
 
-void TitleScene::Update(Engine::App& app, float dt)
+void TitleScene::Update(float dt)
 {
 	m_time += dt;
 
-	const auto& input = app.GetInput();
+	const auto& input = GetInput();
 
 	// VK_RETURN = Enter 키 (옛 타자기의 "캐리지 리턴"에서 온 이름)
 	if (input.IsPressed(VK_RETURN))
-		app.ChangeScene(std::make_unique<GameScene>());   // 예약만. 이 줄 뒤에 코드가 더 있어도 안전
+		ChangeScene<GameScene>();   // 예약만. 이 줄 뒤에 코드가 더 있어도 안전
 
 	if (input.IsPressed(VK_ESCAPE))
-		app.Quit();
+		Quit();
 }
 
-void TitleScene::Draw(Engine::App& app, Engine::SpriteRenderer& renderer)
+void TitleScene::Draw(Engine::SpriteRenderer& renderer)
 {
-	// static_cast<float>: GetWidth() 가 int 라서 float 계산에 섞기 전에 변환
-	float screenW = static_cast<float>(app.GetWidth());
+	// GetScreenSize(): int → float 변환은 Scene 베이스가 해 준다
+	const Vec2 screen = GetScreenSize();
+	const float screenW = screen.x;
 
-	// 배경
-	renderer.DrawRect(Rect{ 0, 0, screenW, static_cast<float>(app.GetHeight()) }, Color{ 0.08f, 0.08f, 0.15f, 1.0f });
+	// 배경: 화면 전체. Vec2{} = (0, 0) → MakeRect(위치, 크기)
+	renderer.DrawRect(MakeRect(Vec2{}, screen), Color{ 0.08f, 0.08f, 0.15f, 1.0f });
 
 	// 로고: 가로 가운데. 이미지 크기를 GetWidth/GetHeight 로 읽어서 하드코딩하지 않는다
 	float logoW = static_cast<float>(m_logo->GetWidth());

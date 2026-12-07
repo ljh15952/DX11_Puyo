@@ -9,25 +9,25 @@
 using Engine::Vec2;
 using Engine::Color;
 
-bool ResultScene::OnEnter(Engine::App& app)
+bool ResultScene::OnEnter()
 {
-	return m_font.Init(app.GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32);
+	return m_font.Init(GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32);
 }
 
-void ResultScene::Update(Engine::App& app, float dt)
+void ResultScene::Update(float dt)
 {
 	m_time += dt;
-	const auto& input = app.GetInput();
+	const auto& input = GetInput();
 
 	if(input.IsPressed(VK_RETURN))
-		app.ChangeScene(std::make_unique<TitleScene>());
+		ChangeScene<TitleScene>();
 	else if(input.IsPressed('R'))   // 바로 다시 하기
-		app.ChangeScene(std::make_unique<GameScene>());
+		ChangeScene<GameScene>();
 }
 
-void ResultScene::Draw(Engine::App& app, Engine::SpriteRenderer& renderer)
+void ResultScene::Draw(Engine::SpriteRenderer& renderer)
 {
-	const float screenW = static_cast<float>(app.GetWidth());
+	const float screenW = GetScreenSize().x;
 
 	// 가로 가운데 정렬로 한 줄 그리기 (이 씬은 전부 가운데 정렬이라 람다로)
 	auto drawCentered = [&](std::string_view text, float y, float scale, const Color& color)

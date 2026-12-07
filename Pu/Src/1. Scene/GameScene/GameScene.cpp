@@ -4,21 +4,21 @@
 #include "App\App.h"
 #include "1. Scene\PauseScene\PauseScene.h"
 
-bool GameScene::OnEnter(Engine::App& app)
+bool GameScene::OnEnter()
 {
-	if (!m_view.Load(app.GetResources()))
+	if (!m_view.Load(GetResources()))
 		return false;
 	m_logic.Start();
 	return true;
 }
 
-void GameScene::Update(Engine::App& app, float dt)
+void GameScene::Update(float dt)
 {
-	const auto& input = app.GetInput();
+	const auto& input = GetInput();
 
 	if (input.IsPressed(VK_ESCAPE))
 	{
-		app.PushScene(std::make_unique<PauseScene>()); // Change 가 아니라 Push
+		PushScene<PauseScene>(); // Change 가 아니라 Push
 		return;
 	}
 
@@ -38,7 +38,7 @@ void GameScene::Update(Engine::App& app, float dt)
 	};
 
 	m_logic.Update(dt, playerInput);
-	m_view.Update(app.GetTotalTime(), input.IsDown(VK_SPACE));
+	m_view.Update(GetTotalTime(), input.IsDown(VK_SPACE));
 
 	if (m_logic.IsGameOver())
 	{
@@ -46,11 +46,11 @@ void GameScene::Update(Engine::App& app, float dt)
 		constexpr float kGameOverWait = 2.0f;
 		m_gameOverTimer += dt;
 		if (m_gameOverTimer >= kGameOverWait || input.IsPressed(VK_RETURN))
-			app.ChangeScene(std::make_unique<ResultScene>(m_logic.GetScore(), m_logic.GetMaxChain()));
+			ChangeScene<ResultScene>(m_logic.GetScore(), m_logic.GetMaxChain());   // 인자는 ResultScene 생성자로 그대로 전달
 	}
 }
 
-void GameScene::Draw(Engine::App& /*app*/, Engine::SpriteRenderer& renderer)
+void GameScene::Draw(Engine::SpriteRenderer& renderer)
 {
 	m_view.Draw(renderer, m_logic);
 }

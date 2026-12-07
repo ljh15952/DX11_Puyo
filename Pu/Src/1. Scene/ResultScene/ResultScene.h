@@ -14,9 +14,9 @@ public:
 	// const 멤버·참조 멤버는 이 방법으로만 초기화할 수 있다
 	ResultScene(int score, int maxChain) : m_score(score), m_maxChain(maxChain) {}
 
-	bool OnEnter(Engine::App& app) override;
-	void Update(Engine::App& app, float dt) override;
-	void Draw(Engine::App& app, Engine::SpriteRenderer& renderer) override;
+	bool OnEnter() override;
+	void Update(float dt) override;
+	void Draw(Engine::SpriteRenderer& renderer) override;
 
 private:
 	Engine::BitmapFont m_font;

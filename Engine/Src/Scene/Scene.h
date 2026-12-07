@@ -1,41 +1,75 @@
 #pragma once
+#include <memory> // std::unique_ptr, std::make_unique
+#include <utility> // std::forward
+#include "Math\MathTypes.h" // Vec2
 
 namespace Engine {
 
-    // ---- 전방 선언 (forward declaration) ----
-    // "App 이라는 클래스가 어딘가 있다"고 이름만 알려 준다. #include 없이.
-    // 참조(&)나 포인터(*)로만 쓸 때는 크기·내용을 몰라도 되므로 이걸로 충분하다
-    // 왜 include 를 안 하나? App.h 도 Scene.h 를 include 하므로 서로 include 하면 "순환 include" → 컴파일 에러
+    // 전방 선언
     class App;
     class SpriteRenderer;
+    class Input;
+    class ResourceCache;
 
     // ---------------------------------------------------------------
-    // 씬(화면 하나: 타이틀, 게임, 결과 ...)의 "약속"
-    // ■ virtual: "자식 클래스가 바꿔 끼울 수 있는 함수".
-    //  Scene* 로 들고 있어도 실제 객체가 GameScene 이면 GameScene 의 함수가 불린다 (다형성)
-    // ■ = 0 : "순수 가상 함수". 몸통이 없고 자식이 반드시 만들어야 한다
-    //  순수 가상 함수가 하나라도 있으면 "추상 클래스" → Scene s; 처럼 직접 만들 수 없다
+    // 씬(화면 하나)의 "약속" + 자식 씬이 쓰는 편의 함수
+    //
+    // 의존성 주입(dependency injection)
+    //   씬이 App 을 "찾으러 가는"(싱글톤) 대신, App 이 씬을 스택에 넣을 때
+    //   자기 주소를 m_app 에 "넣어 준다". 씬은 받은 것만 쓴다
+    //   → 누가 무엇을 쓰는지가 코드에 드러나고, App 없이는 씬이 돌 수 없다는 사실도 분명해진다
+    //
+    // 왜 참조(App&)가 아니라 포인터(App*)
+    //   참조 멤버는 생성자에서만 묶을 수 있다 → 모든 자식 씬의 생성자가 App& 를 받아야 해서
+    //   make_unique<TitleScene>() 처럼 가볍게 만들 수 없다
+    //   포인터는 "만든 뒤에" 넣을 수 있다 (생성 → 주입 → OnEnter 순서)
+    //   그래서 생성자 안에서는 m_app 이 아직 nullptr → 접근자는 OnEnter 부터 쓴다
     // ---------------------------------------------------------------
     class Scene {
     public:
-        // 가상 소멸자: 부모 포인터(Scene*)로 자식(GameScene)을 delete 할 때
-        // virtual 이 없으면 Scene 의 소멸자만 불리고 GameScene 의 멤버(텍스처 등)가 정리되지 않는다
-        // → "상속해서 쓸 부모 클래스" 에는 항상 virtual ~ 를 붙인다
         virtual ~Scene() = default;
 
-        // 씬 시작 시 한 번 (텍스처 로드 등). 실패하면 false
-        // 순수 가상이 아니라 기본 몸통이 있음 → 자식이 필요할 때만 만들면 된다
-        // App& /*app*/ : 이름을 주석 처리 = "이 인자는 안 쓴다"는 표시 (안 쓰는 인자 경고 방지)
-        virtual bool OnEnter(App& /*app*/) { return true; }
+        virtual bool OnEnter() { return true; }
+        virtual void Update(float dt) = 0;
 
-        // 매 프레임: 로직 (입력, 이동)
-        virtual void Update(App& app, float dt) = 0;
+        virtual void Draw(SpriteRenderer& renderer) = 0;
+        virtual void OnExit() {}
 
-        // 매 프레임: 그리기만. 로직과 그리기를 나누면 "멈춤 화면에서 그리기만" 같은 것이 쉬워진다
-        virtual void Draw(App& app, SpriteRenderer& renderer) = 0;
+    protected:
+        App& GetApp() const { return *m_app; }
+        const Input& GetInput() const;
+        ResourceCache& GetResources() const;
+        Vec2 GetScreenSize() const;
+        float GetTotalTime() const;
 
-        // 씬이 끝날 때 한 번 (다음 씬으로 바뀌기 직전). 기본은 아무것도 안 함
-        virtual void OnExit(App& /*app*/) {}
+        // 씬 전환을 한 줄로: ChangeScene<ResultScene>(점수, 최대연쇄)
+        // Log::Info 와 같은 "가변 인자 템플릿 + 완벽 전달(std::forward)"
+        // 받은 인자를 그대로 T 의 생성자로 넘긴다 → make_unique<T>(...) 를 대신 써 주는 셈
+        // 템플릿은 쓰는 곳에서 만들어지므로 몸통이 헤더에 있어야 한다
+        template <class T, class... Args>
+        void ChangeScene(Args&&... args)
+        {
+            RequestChange(std::make_unique<T>(std::forward<Args>(args)...));
+        }
+
+        template <class T, class... Args>
+        void PushScene(Args&&... args)
+        {
+            RequestPush(std::make_unique<T>(std::forward<Args>(args)...));
+        }
+
+        void PopScene();
+        void Quit();
+
+    private:
+        // 위 템플릿이 실제로 App 에 전달하는 곳
+        void RequestChange(std::unique_ptr<Scene> next);
+        void RequestPush(std::unique_ptr<Scene> next);
+
+        // friend: "App 에게만 private 을 열어 준다"
+        // m_app 은 App 만 넣을 수 있어야 한다 (자식 씬이 실수로 바꾸지 못하게 private)
+        friend class App;
+        App* m_app = nullptr;
     };
 
 }

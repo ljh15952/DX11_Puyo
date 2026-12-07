@@ -19,15 +19,15 @@ namespace {
 	enum MenuItem { Resume = 0, Retry = 1, Title = 2 }; // switch 에서 0, 1, 2 대신 이름으로
 }
 
-bool PauseScene::OnEnter(Engine::App& app)
+bool PauseScene::OnEnter()
 {
 	// GameScene 이 이미 읽어 둔 폰트 → 캐시가 같은 것을 돌려준다 (로그에 "텍스처 로드" 가 안 찍힌다)
-	return m_font.Init(app.GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32);
+	return m_font.Init(GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32);
 }
 
-void PauseScene::Update(Engine::App& app, float /*dt*/)
+void PauseScene::Update(float /*dt*/)
 {
-	const auto& input = app.GetInput();
+	const auto& input = GetInput();
 
 	if (input.IsPressed(VK_UP))
 		m_cursor = (m_cursor - 1 + kItemCount) % kItemCount;
@@ -35,33 +35,34 @@ void PauseScene::Update(Engine::App& app, float /*dt*/)
 		m_cursor = (m_cursor + 1) % kItemCount;
 
 	if (input.IsPressed(VK_ESCAPE)) {
-		app.PopScene();
+		PopScene();
 		return;
 	}
 
 	if (input.IsPressed(VK_RETURN)) {
 		switch (m_cursor) {
 		case MenuItem::Resume:
-			app.PopScene();
+			PopScene();
 			break;
 		case Retry:
-			app.ChangeScene(std::make_unique<GameScene>());
+			ChangeScene<GameScene>();
 			break; // 스택 전부(게임+일시정지) 교체
 		case Title:
-			app.ChangeScene(std::make_unique<TitleScene>());
+			ChangeScene<TitleScene>();
 			break;
 		}
 	}
 
 }
 
-void PauseScene::Draw(Engine::App& app, Engine::SpriteRenderer& renderer)
+void PauseScene::Draw(Engine::SpriteRenderer& renderer)
 {
-	const float screenW = static_cast<float>(app.GetWidth());
-	const float screenH = static_cast<float>(app.GetHeight());
+	const Vec2 screen = GetScreenSize();
+	const float screenW = screen.x;
 
 	// 이 Draw 는 GameScene::Draw "다음에" 불린다 → 반투명 검정이 게임 화면 전체를 덮어 어둡게
-	renderer.DrawRect(Engine::Rect{ 0, 0, screenW, screenH }, Color{ 0.0f, 0.0f, 0.0f, 0.6f });
+	//  Vec2{} = (0, 0). MakeRect(위치, 크기) 로 화면 전체
+	renderer.DrawRect(Engine::MakeRect(Vec2{}, screen), Color{ 0.0f, 0.0f, 0.0f, 0.6f });
 
 	// 제목: 가운데 정렬
 	constexpr std::string_view kTitle = "PAUSE";

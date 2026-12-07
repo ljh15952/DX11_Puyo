@@ -177,6 +177,7 @@
     <ClCompile Include="Src\Input\Input.cpp" />
     <ClCompile Include="Src\Log\Log.cpp" />
     <ClCompile Include="Src\Resource\ResourceCache.cpp" />
+    <ClCompile Include="Src\Scene\Scene.cpp" />
     <ClCompile Include="Src\Sprite\SpriteRenderer.cpp" />
     <ClCompile Include="Src\Texture\Texture.cpp" />
     <ClCompile Include="Src\Timer\Timer.cpp" />

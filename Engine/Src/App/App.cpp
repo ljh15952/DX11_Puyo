@@ -51,12 +51,12 @@ namespace Engine {
 			UpdateFps(dt);
 
 			// 입력·로직은 맨 위 씬만 → 아래 GameScene 은 Update 가 안 불려서 "멈춘다"
-			m_scenes.back()->Update(*this, dt);
+			m_scenes.back()->Update(dt);
 			m_graphics.BeginFrame(0.0f, 0.0f, 0.0f);
 			// 그리기는 아래 → 위 순서로 전부 (나중에 그린 것이 위에 덮인다 = "화가 알고리즘")
 			// const auto& : unique_ptr 를 복사하지 않고(복사 불가) 참조로 본다
 			for (const auto& scene : m_scenes)
-				scene->Draw(*this, m_renderer);
+				scene->Draw(m_renderer);
 
 			m_graphics.EndFrame();
 
@@ -110,6 +110,9 @@ namespace Engine {
 		m_pendingOp = SceneOp::None;
 		std::unique_ptr<Scene> next = std::move(m_nextScene);
 
+		if (next) // Pop 이면 nullptr
+			next->m_app = this; // friend 라서 private 멤버에 쓸 수 있다. OnEnter 보다 "먼저"
+
 		// 실패 처리가 Push/Change 두 곳에 필요해서 람다로 한 번만 쓴다
 		auto fail = [] {
 			Log::Error("ApplySceneChange() 씬 시작 실패");
@@ -120,7 +123,7 @@ namespace Engine {
 		switch (op) {
 		case SceneOp::Push:
 			// 아래 씬은 OnExit 하지 않는다: 끝난 게 아니라 "멈춘" 것
-			if (!next->OnEnter(*this))
+			if (!next->OnEnter())
 				return fail();
 			m_scenes.push_back(std::move(next));
 			return true;
@@ -131,7 +134,7 @@ namespace Engine {
 				Log::Warn("PopScene: 남은 씬이 하나뿐이라 무시");
 				return true;
 			}
-			m_scenes.back()->OnExit(*this);
+			m_scenes.back()->OnExit();
 			m_scenes.pop_back(); // unique_ptr 가 빠지면서 씬 delete
 			m_resources.ReleaseUnused();
 			return true;
@@ -140,11 +143,11 @@ namespace Engine {
 			// 위에서부터 차례로 OnExit
 			// rbegin()/rend() = "역방향 반복자". ++ 하면 뒤(맨 위)에서 앞(맨 아래)으로 간다
 			for (auto it = m_scenes.rbegin(); it != m_scenes.rend(); ++it) {
-				(*it)->OnExit(*this);
+				(*it)->OnExit();
 			}
 
 			// 새 씬 시작(이전 씬 살아 있음) → 이전 씬 전부 소멸 → 정리
-			if (!next->OnEnter(*this))
+			if (!next->OnEnter())
 				return fail();
 			m_scenes.clear();
 			m_scenes.push_back(std::move(next));

@@ -5,9 +5,9 @@
 
 class TitleScene : public Engine::Scene {
 public:
-	bool OnEnter(Engine::App& app) override;
-	void Update(Engine::App& app, float dt) override;
-	void Draw(Engine::App& app, Engine::SpriteRenderer& renderer) override;
+	bool OnEnter() override;
+	void Update(float dt) override;
+	void Draw(Engine::SpriteRenderer& renderer) override;
 
 private:
 	std::shared_ptr<Engine::Texture> m_logo;
