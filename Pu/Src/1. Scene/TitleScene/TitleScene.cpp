@@ -9,15 +9,6 @@ namespace {
 	using Engine::Rect;
 	using Engine::Color;
 
-	bool LoadOrShowError(Engine::Texture& tex, ID3D11Device* device, const wchar_t* path) {
-		if (tex.Load(device, path))
-			return true;
-		// 문자열 합치기: std::wstring + const wchar_t* → std::wstring
-		std::wstring msg = std::wstring(path) + L" 를 읽지 못했습니다";
-		MessageBoxW(nullptr, msg.c_str(), L"Error", MB_OK);
-		return false;
-	}
-
 	// 타이틀에 늘어놓을 뿌요 색 (GameScene 과 같은 값. 지금은 복사, 나중에 공용 헤더로 빼도 좋다)
 	constexpr Color kColors[] = {
 		{ 1.00f, 0.35f, 0.35f, 1.0f },   // 빨강
@@ -31,11 +22,12 @@ namespace {
 
 bool TitleScene::OnEnter(Engine::App& app)
 {
-	ID3D11Device* device = app.GetGraphics().GetDevice();
-	// && 단락 평가: 하나라도 실패하면 뒤는 실행 안 하고 바로 false
-	return LoadOrShowError(m_logo, device, L"Assets/title_logo.png")
-		&& LoadOrShowError(m_pressEnter, device, L"Assets/press_enter.png")
-		&& LoadOrShowError(m_puyoSheet, device, L"Assets/puyo_sheet.png");
+	auto& res = app.GetResources();
+	m_logo = res.GetTexture(L"Assets/title_logo.png");
+	m_pressEnter = res.GetTexture(L"Assets/press_enter.png");
+	m_puyoSheet = res.GetTexture(L"Assets/puyo_sheet.png");
+	// 하나라도 nullptr 이면 실패 (원인 파일명은 로그에)
+	return m_logo && m_pressEnter && m_puyoSheet;
 }
 
 void TitleScene::Update(Engine::App& app, float dt)
@@ -61,9 +53,9 @@ void TitleScene::Draw(Engine::App& app, Engine::SpriteRenderer& renderer)
 	renderer.DrawRect(Rect{ 0, 0, screenW, static_cast<float>(app.GetHeight()) }, Color{ 0.08f, 0.08f, 0.15f, 1.0f });
 
 	// 로고: 가로 가운데. 이미지 크기를 GetWidth/GetHeight 로 읽어서 하드코딩하지 않는다
-	float logoW = static_cast<float>(m_logo.GetWidth());
-	float logoH = static_cast<float>(m_logo.GetHeight());
-	renderer.DrawSprite(m_logo, Rect{ (screenW - logoW) / 2, 120, logoW, logoH });
+	float logoW = static_cast<float>(m_logo->GetWidth());
+	float logoH = static_cast<float>(m_logo->GetHeight());
+	renderer.DrawSprite(*m_logo, Rect{ (screenW - logoW) / 2, 120, logoW, logoH });
 
 	// 뿌요 5개가 차례로 통통 튄다
 	// sin 에 i * 0.6 을 더해 "위상"을 어긋나게 → 파도처럼 하나씩 늦게 튄다
@@ -73,15 +65,15 @@ void TitleScene::Draw(Engine::App& app, Engine::SpriteRenderer& renderer)
 	for (int i = 0; i < static_cast<int>(std::size(kColors)); ++i)
 	{
 		float bounce = std::abs(std::sin(m_time * 4.0f + i * 0.6f)) * 20.0f;
-		renderer.DrawSprite(m_puyoSheet, Rect{ startX + cell * i, 300 - bounce, cell, cell },
+		renderer.DrawSprite(*m_puyoSheet, Rect{ startX + cell * i, 300 - bounce, cell, cell },
 			Rect{ 0, 0, 40, 40 }, kColors[i]);
 	}
 
 	// PRESS ENTER: 1초 주기로 0.6초 보이고 0.4초 숨김
 	if (std::fmod(m_time, 1.0f) < 0.6f)
 	{
-		float w = static_cast<float>(m_pressEnter.GetWidth());
-		float h = static_cast<float>(m_pressEnter.GetHeight());
-		renderer.DrawSprite(m_pressEnter, Rect{ (screenW - w) / 2, 420, w, h }, Color{ 1.0f, 0.95f, 0.5f, 1.0f });
+		float w = static_cast<float>(m_pressEnter->GetWidth());
+		float h = static_cast<float>(m_pressEnter->GetHeight());
+		renderer.DrawSprite(*m_pressEnter, Rect{ (screenW - w) / 2, 420, w, h }, Color{ 1.0f, 0.95f, 0.5f, 1.0f });
 	}
 }

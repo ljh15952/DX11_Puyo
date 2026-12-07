@@ -5,7 +5,7 @@
 
 bool GameScene::OnEnter(Engine::App& app)
 {
-	if (!m_view.Load(app.GetGraphics().GetDevice()))
+	if (!m_view.Load(app.GetResources()))
 		return false;
 	m_logic.Start();
 	return true;

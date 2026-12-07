@@ -4,6 +4,7 @@
 #include <cmath>
 #include <format>   // std::format (C++20)
 #include <string>
+#include "Resource\ResourceCache.h"
 
 namespace
 {
@@ -46,20 +47,12 @@ namespace
 	constexpr float kCell = 40.0f;
 }
 
-bool PuyoView::Load(ID3D11Device* device)
+bool PuyoView::Load(Engine::ResourceCache& resources)
 {
-	if (!m_sheet.Load(device, L"Assets/puyo_sheet.png"))
-	{
-		MessageBoxW(nullptr, L"Assets/puyo_sheet.png 를 읽지 못했습니다", L"Error", MB_OK);
-		return false;
-	}
+	m_sheet = resources.GetTexture(L"Assets/puyo_sheet.png");
 	// 칸 20x32, 첫 글자 ' ', 16열 (기본값)
-	if (!m_font.Load(device, L"Assets/font_ascii.png", 20, 32))
-	{
-		MessageBoxW(nullptr, L"Assets/font_ascii.png 를 읽지 못했습니다", L"Error", MB_OK);
-		return false;
-	}
-	return true;
+	return m_sheet
+		&& m_font.Init(resources.GetTexture(L"Assets/font_ascii.png"), 20, 32);
 }
 
 void PuyoView::Update(float totalTime, bool happy)
@@ -91,7 +84,7 @@ void PuyoView::Draw(Engine::SpriteRenderer& renderer, const PuyoLogic& logic) co
 			// 칸 번호(int) → 화면 픽셀(Vec2) 변환은 여기 한 곳에서만
 			//  kCell * x 는 float * int = float 라서 중괄호 안에서도 축소 변환 에러가 안 난다
 			const Vec2 pos = m_origin + Vec2{ kCell * x, kCell * y };
-			renderer.DrawSprite(m_sheet, MakeRect(pos, Vec2{ kCell, kCell }),
+			renderer.DrawSprite(*m_sheet, MakeRect(pos, Vec2{ kCell, kCell }),
 				PuyoFrame(face), ToColor(c));
 		};
 
@@ -138,8 +131,8 @@ void PuyoView::Draw(Engine::SpriteRenderer& renderer, const PuyoLogic& logic) co
 			renderer.DrawRect(MakeRect(pos - Vec2{ 4, 4 }, Vec2{ size + 8, size * 2 + 8 }), Color{ 0.05f, 0.05f, 0.1f, 1.0f });
 			// 나올 때 모양 그대로: child 가 위, pivot 이 아래
 			const Vec2 cell{ size, size };
-			renderer.DrawSprite(m_sheet, MakeRect(pos,                    cell), PuyoFrame(FaceNormal), ToColor(p.child));
-			renderer.DrawSprite(m_sheet, MakeRect(pos + Vec2{ 0, size }, cell), PuyoFrame(FaceNormal), ToColor(p.pivot));
+			renderer.DrawSprite(*m_sheet, MakeRect(pos,                    cell), PuyoFrame(FaceNormal), ToColor(p.child));
+			renderer.DrawSprite(*m_sheet, MakeRect(pos + Vec2{ 0, size }, cell), PuyoFrame(FaceNormal), ToColor(p.pivot));
 		};
 
 	// 보드 오른쪽 24px 옆

@@ -6,6 +6,7 @@
 #include "Timer\Timer.h"
 #include "Sprite\SpriteRenderer.h"
 #include "Scene\Scene.h"
+#include "Resource\ResourceCache.h"
 
 namespace Engine {
 
@@ -41,17 +42,19 @@ namespace Engine {
 		int GetWidth()  const { return m_window.GetWidth(); }
 		int GetHeight() const { return m_window.GetHeight(); }
 
+		ResourceCache& GetResources() { return m_resources; }
 
 	private:
 		void UpdateFps(float dt);
 
 		// 멤버는 선언 순서대로 생성, 역순으로 소멸
 		// main 에서 지역 변수 순서로 지키던 규칙을 이제 멤버 순서로 지킨다
-		// window → graphics → renderer → timer → scene 순으로 만들고,
-		// 소멸은 scene(텍스처) → ... → graphics → window 순
+		// window → graphics → renderer → resources → timer → scene 순으로 만들고,
+		// 소멸은 scene → resources(텍스처) → ... → graphics → window 순
 		Window m_window;
 		Graphics m_graphics;
 		SpriteRenderer m_renderer;
+		ResourceCache m_resources;
 		Timer m_timer;
 		std::unique_ptr<Scene> m_scene;
 

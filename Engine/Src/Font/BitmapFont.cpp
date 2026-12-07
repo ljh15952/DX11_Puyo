@@ -4,17 +4,19 @@
 
 namespace Engine {
 
-	bool BitmapFont::Load(ID3D11Device* device, const wchar_t* path, int cellWidth, int cellHeight, char firstChar, int columns)
+	bool BitmapFont::Init(std::shared_ptr<Texture> texture, int cellWidth, int cellHeight, char firstChar, int columns)
 	{
-		if (!m_texture.Load(device, path))
+		if (!texture) // shared_ptr 는 bool 처럼 쓸 수 있다 (nullptr 이면 false)
 			return false;
+		m_texture = std::move(texture); // move: 복사(+1) 없이 소유권만 옮긴다. texture 는 빈 상태가 됨
+
 		m_cellW = static_cast<float>(cellWidth);
 		m_cellH = static_cast<float>(cellHeight);
 		m_firstChar = firstChar;
 		m_columns = columns;
 
 		// 행 수는 이미지 높이로 계산한다 → 시트에 행을 추가해도 코드를 안 고쳐도 된다
-		int rows = static_cast<int>(m_texture.GetHeight()) / cellHeight;
+		int rows = static_cast<int>(m_texture->GetHeight()) / cellHeight;
 		m_glyphCount = m_columns * rows;
 		return true;
 	}
@@ -51,7 +53,7 @@ namespace Engine {
 					m_cellW,
 					m_cellH
 				};
-				renderer.DrawSprite(m_texture, MakeRect(pen, Vec2{ w, h }), source, color);
+				renderer.DrawSprite(*m_texture, MakeRect(pen, Vec2{ w, h }), source, color);
 			}
 			pen.x += w; // 고정폭: 어떤 글자든 같은 폭만큼 전진
 		}

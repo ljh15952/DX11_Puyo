@@ -11,14 +11,7 @@ using Engine::Color;
 
 bool ResultScene::OnEnter(Engine::App& app)
 {
-	// PuyoView 에서 이미 같은 폰트를 읽었는데 또 읽는다 → 같은 PNG 가 GPU 에 두 장
-	// 나중에 "에셋 캐시(ResourceCache)" 를 만드는 이유가 된다
-	if(!m_font.Load(app.GetGraphics().GetDevice(), L"Assets/font_ascii.png", 20, 32))
-	{
-		MessageBoxW(nullptr, L"Assets/font_ascii.png 를 읽지 못했습니다", L"Error", MB_OK);
-		return false;
-	}
-	return true;
+	return m_font.Init(app.GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32);
 }
 
 void ResultScene::Update(Engine::App& app, float dt)

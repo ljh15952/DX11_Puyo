@@ -22,6 +22,8 @@ namespace Engine {
 			return false;
 		}
 
+		m_resources.Init(m_graphics.GetDevice());
+
 		if (!m_renderer.Init(m_graphics)) {
 			Log::Error("SpriteRenderer 초기화 실패");
 			MessageBoxW(nullptr, L"SpriteRenderer 초기화 실패", L"Error", MB_OK);
@@ -92,17 +94,22 @@ namespace Engine {
 		if (m_scene)
 			m_scene->OnExit(*this);
 
-		// 소유권 이동: 이전 씬은 m_scene 에서 밀려나는 순간 unique_ptr 이 자동 delete
-		// → 이전 씬의 Texture 들도 이때 같이 해제된다 (소멸자 → ComPtr Release)
-		m_scene = std::move(m_nextScene); // m_nextScene 은 다시 nullptr
+		// 예약 칸에서 먼저 "꺼낸다" (소유권을 지역 변수로 이동 → m_nextScene 은 nullptr)
+		// OnEnter 안에서 ChangeScene 을 불러도 m_nextScene 에 "다음 예약" 으로 들어갈 뿐,
+		// 지금 시작 중인 씬(next)은 안전하다. 그 예약은 다음 프레임 맨 앞에서 처리된다
+		std::unique_ptr<Scene> next = std::move(m_nextScene);
 
-		if (!m_scene->OnEnter(*this))
-		{
+		// ① 이전 씬이 살아 있는 동안 새 씬 시작 (공유 텍스처 재로드 방지)
+		if (!next->OnEnter(*this)) {
 			Log::Error("ApplySceneChange() 씬 시작 실패");
-			MessageBoxW(nullptr, L"씬 시작 실패", L"Error", MB_OK);
+			MessageBoxW(nullptr, L"씬 시작 실패\n자세한 내용은 Logs 폴더의 로그를 보세요", L"Error", MB_OK);
 			return false;
 		}
+		// ② 교체: 이전 씬 소멸 → 이전 씬이 들고 있던 shared_ptr 들의 카운트 -1
+		m_scene = std::move(next); // m_nextScene 은 다시 nullptr
 
+		// ③ 이제 아무도 안 쓰는 것만 정리
+		m_resources.ReleaseUnused();
 		return true;
 	}
 

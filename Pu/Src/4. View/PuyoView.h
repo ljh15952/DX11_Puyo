@@ -3,7 +3,7 @@
 #include "Font\BitmapFont.h"
 
 // 전방 선언 : 참조로만 받으므로 include 불필요
-namespace Engine { class SpriteRenderer; }   // namespace 안 클래스의 전방 선언
+namespace Engine { class SpriteRenderer; class ResourceCache; }   // namespace 안 클래스의 전방 선언
 class PuyoLogic;
 
 // ---------------------------------------------------------------
@@ -14,7 +14,7 @@ class PuyoLogic;
 class PuyoView {
 
 public:
-	bool Load(ID3D11Device* device);
+	bool Load(Engine::ResourceCache& resources);
 	// origin = 보드 왼쪽 위 (픽셀)
 	void SetOrigin(Engine::Vec2 origin) { m_origin = origin; }
 
@@ -25,7 +25,7 @@ public:
 	void Draw(Engine::SpriteRenderer& renderer, const PuyoLogic& logic) const;
 
 private:
-	Engine::Texture m_sheet;
+	std::shared_ptr<Engine::Texture> m_sheet;
 	Engine::BitmapFont m_font;
 	Engine::Vec2 m_origin{ 280.0f, 60.0f }; // x = (800 - 6*40) / 2
 	int m_face = 0;
