@@ -3,7 +3,7 @@
 #include "1. Scene\GameScene\GameScene.h"
 
 namespace {
-	
+
 	using Engine::Rect;
 	using Engine::Color;
 	using Engine::Vec2;
@@ -42,6 +42,18 @@ void TitleScene::Update(float dt)
 
 	if (input.IsPressed(VK_ESCAPE))
 		Quit();
+
+	// 클릭으로도 시작
+	if (input.IsPressed(VK_RETURN) || input.IsMousePressed(Engine::MouseButton::Left))
+		ChangeScene<GameScene>();
+#ifdef _DEBUG
+	// 오른쪽 클릭 = 좌표 확인용 (출력 창·로그 파일에 찍힌다)
+	if (input.IsMousePressed(Engine::MouseButton::Right)) {
+		const Vec2 p = input.GetMousePos();
+		Engine::Log::Debug("마우스 ({}, {})", p.x, p.y);
+	}
+#endif
+
 }
 
 void TitleScene::Draw(Engine::SpriteRenderer& renderer)
@@ -66,8 +78,12 @@ void TitleScene::Draw(Engine::SpriteRenderer& renderer)
 	for (int i = 0; i < static_cast<int>(std::size(kColors)); ++i)
 	{
 		float bounce = std::abs(std::sin(m_time * 4.0f + i * 0.6f)) * 20.0f;
-		renderer.DrawSprite(*m_puyoSheet, Rect{ startX + cell * i, 300 - bounce, cell, cell },
-			Rect{ 0, 0, 40, 40 }, kColors[i]);
+		
+		const Rect dest{ startX + cell * i, 300 - bounce, cell, cell };
+		// 마우스가 이 뿌요 위에 있으면 웃는 얼굴
+		const bool hover = Engine::Contains(dest, GetInput().GetMousePos());
+
+		renderer.DrawSprite(*m_puyoSheet, dest, Rect{ hover ? 80.0f : 0.0f, 0, 40, 40 }, kColors[i]);
 	}
 
 	// PRESS ENTER: 1초 주기로 0.6초 보이고 0.4초 숨김

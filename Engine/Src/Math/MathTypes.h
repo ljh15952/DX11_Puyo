@@ -55,4 +55,14 @@ namespace Engine {
     constexpr Vec2& operator-=(Vec2& a, Vec2 b) { a.x -= b.x; a.y -= b.y; return a; }
     inline float Length(Vec2 v) { return std::sqrt(v.x * v.x + v.y * v.y); }
     constexpr Rect MakeRect(Vec2 pos, Vec2 size) { return Rect{ pos.x, pos.y, size.x, size.y }; }
+
+    // 점 p 가 사각형 r 안인가 ("히트 테스트")
+    // 왼쪽·위 경계는 포함(>=), 오른쪽·아래 경계는 제외(<) = "반열린 구간" [x, x+w)
+    // → 메뉴 항목처럼 딱 붙은 사각형 두 개가 경계선의 한 픽셀을 "동시에" 차지하지 않는다
+    constexpr bool Contains(const Rect& r, Vec2 p) {
+        return p.x >= r.x && p.x < r.x + r.width
+            && p.y >= r.y && p.y < r.y + r.height;
+    }
+
+
 }

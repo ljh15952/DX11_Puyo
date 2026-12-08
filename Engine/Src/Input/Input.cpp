@@ -24,6 +24,8 @@ namespace Engine {
 
 	void Input::BeginFrame() {
 		std::memcpy(m_previous, m_current, sizeof(m_current));
+		std::memcpy(m_mousePrevious, m_mouseCurrent, sizeof(m_mouseCurrent));
+		m_mousePrevPos = m_mousePos;
 	}
 
 	void Input::OnKeyDown(WPARAM vk) {
@@ -41,7 +43,18 @@ namespace Engine {
 
 	void Input::Clear() {
 		std::memset(m_current, 0, sizeof(m_current));
+		std::memset(m_mouseCurrent, 0, sizeof(m_mouseCurrent));
 	}
 
+	// enum class → 배열 번호. enum class 는 int 로 자동 변환되지 않아서 (그게 enum class 의 장점) 명시적으로
+	static int ToIndex(MouseButton b) { return static_cast<int>(b); }
+
+	bool Input::IsMouseDown(MouseButton b) const { return m_mouseCurrent[ToIndex(b)]; }
+	bool Input::IsMousePressed(MouseButton b) const { return m_mouseCurrent[ToIndex(b)] && !m_mousePrevious[ToIndex(b)]; }
+	bool Input::IsMouseReleased(MouseButton b) const { return !m_mouseCurrent[ToIndex(b)] && m_mousePrevious[ToIndex(b)]; }
+
+	void Input::OnMouseMove(int x, int y) { m_mousePos = Vec2{ static_cast<float>(x), static_cast<float>(y) }; }
+	void Input::OnMouseDown(MouseButton b) { m_mouseCurrent[ToIndex(b)] = true; }
+	void Input::OnMouseUp(MouseButton b) { m_mouseCurrent[ToIndex(b)] = false; }
 }
 

@@ -1,5 +1,20 @@
 #include "Window.h"
 #include "Log\Log.h"
+#include <windowsx.h>
+
+namespace {
+	// 메시지 종류 → 어느 버튼인가. 누름/뗌 메시지가 버튼마다 따로 있다 (L/R/M × DOWN/UP = 6종)
+	Engine::MouseButton ToMouseButton(UINT msg) {
+		switch (msg) {
+		case WM_LBUTTONDOWN: case WM_LBUTTONUP:
+			return Engine::MouseButton::Left;
+		case WM_RBUTTONDOWN: case WM_RBUTTONUP:
+			return Engine::MouseButton::Right;
+		default:
+			return Engine::MouseButton::Middle;
+		}
+	}
+}
 
 namespace Engine {
 
@@ -115,6 +130,33 @@ namespace Engine {
 			// Alt, F10 이나 Alt+다른키 는 WM_SYSKEYDOWN / WM_SYSKEYUP 으로 따로 온다 (여기선 안 받음)
 			// 그걸 가로채서 return 0 하면 Alt+F4 가 안 먹히니 조심
 			return 0;
+
+
+			// 마우스 좌표는 lParam 하나에 "포장" 되어 온다: 아래 16비트 = x, 위 16비트 = y
+			// GET_X_LPARAM 은 그걸 꺼내면서 "부호 있는" 값으로 만든다
+			// (캡처 중 커서가 창 왼쪽 밖으로 나가면 x 가 음수. LOWORD 로 꺼내면 65535 같은 엉뚱한 값이 된다)
+		case WM_MOUSEMOVE:
+			self->m_input.OnMouseMove(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam));
+			return 0;
+
+		case WM_LBUTTONDOWN: case WM_RBUTTONDOWN: case WM_MBUTTONDOWN:
+			// 마우스 캡처: 버튼을 누른 채 창 밖으로 끌고 나가도 마우스 메시지가 계속 이 창으로 온다
+			// 없으면 창 밖에서 뗀 UP 메시지를 못 받아서 "계속 누르고 있음" 으로 남는다 (WM_KILLFOCUS 때와 같은 문제)
+			SetCapture(hwnd);
+			// 누름/뗌 메시지에도 좌표가 들어 있다 → 움직이지 않고 바로 클릭해도 위치가 정확하게
+			self->m_input.OnMouseMove(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam));
+			self->m_input.OnMouseDown(ToMouseButton(msg));
+			return 0;
+
+		case WM_LBUTTONUP: case WM_RBUTTONUP: case WM_MBUTTONUP:
+			self->m_input.OnMouseMove(GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam));
+			self->m_input.OnMouseUp(ToMouseButton(msg));
+			// wparam = "지금 눌려 있는 버튼들" 비트 묶음 (MK_LBUTTON 등)
+			// 다른 버튼이 아직 눌려 있으면 캡처를 유지하고, 전부 떼었을 때만 놓는다
+			if ((wparam & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON)) == 0)
+				ReleaseCapture();
+			return 0;
+
 		case WM_KILLFOCUS:
 			// 키를 누른 채 다른 창으로 Alt+Tab 하면 WM_KEYUP 이 이 창에 오지 않는다
 			// → "계속 누르고 있음" 으로 남아서 뿌요가 혼자 계속 움직인다. 포커스를 잃으면 전부 뗀 걸로
