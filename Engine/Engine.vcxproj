@@ -156,6 +156,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="Src\App\App.h" />
+    <ClInclude Include="Src\Audio\Audio.h" />
+    <ClInclude Include="Src\Audio\Sound.h" />
     <ClInclude Include="Src\Engine.h" />
     <ClInclude Include="Src\Font\BitmapFont.h" />
     <ClInclude Include="Src\Graphics\Graphics.h" />
@@ -175,6 +177,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Src\App\App.cpp" />
+    <ClCompile Include="Src\Audio\Audio.cpp" />
+    <ClCompile Include="Src\Audio\Sound.cpp" />
     <ClCompile Include="Src\Font\BitmapFont.cpp" />
     <ClCompile Include="Src\Graphics\Graphics.cpp" />
     <ClCompile Include="Src\Input\Input.cpp" />

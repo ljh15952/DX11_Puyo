@@ -7,6 +7,12 @@ bool GameScene::OnEnter()
 {
 	if (!m_view.Load(GetResources()))
 		return false;
+
+	auto& res = GetResources();
+	m_seMove = res.GetSound(L"Assets/Sounds/step.wav");
+	m_seRotate = res.GetSound(L"Assets/Sounds/swing.wav");
+	m_sePop = res.GetSound(L"Assets/Sounds/hit.wav");
+
 	m_logic.Start();
 	return true;
 }
@@ -36,7 +42,21 @@ void GameScene::Update(float dt)
 		.softDrop = input.IsDown(VK_DOWN),
 	};
 
+	// 키를 "누른 순간" 에 소리 (벽에 막혀 실제로는 안 움직여도 난다. 간단한 버전)
+	if (playerInput.left || playerInput.right)
+		GetAudio().Play(m_seMove, 0.6f);
+	if (playerInput.rotateCW || playerInput.rotateCCW)
+		GetAudio().Play(m_seRotate);
+
 	m_logic.Update(dt, playerInput);
+
+	// 연쇄 수가 늘었다 = 방금 뿌요가 터졌다
+	//  연쇄가 높을수록 높은 음: 1연쇄 1.0배, 2연쇄 1.1배, 3연쇄 1.2배 ... (Audio 가 2배에서 자른다)
+	const int chain = m_logic.GetChain();
+	if (chain > m_lastChain)
+		GetAudio().Play(m_sePop, 1.0f, 1.0f + 0.1f * static_cast<float>(chain - 1));
+	m_lastChain = chain;
+
 	m_view.Update(GetTotalTime(), input.IsDown(VK_SPACE));
 
 	if (m_logic.IsGameOver())

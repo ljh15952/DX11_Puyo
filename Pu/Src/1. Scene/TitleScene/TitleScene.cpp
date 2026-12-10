@@ -26,6 +26,12 @@ bool TitleScene::OnEnter()
 	m_logo = res.GetTexture(L"Assets/title_logo.png");
 	m_pressEnter = res.GetTexture(L"Assets/press_enter.png");
 	m_puyoSheet = res.GetTexture(L"Assets/puyo_sheet.png");
+
+
+	// 소리는 없어도 게임은 된다 → 실패(nullptr)해도 OnEnter 를 실패시키지 않는다
+	//  (Audio::Play 가 nullptr 를 조용히 무시한다. 원인은 로그에)
+	m_seStart = res.GetSound(L"Assets/Sounds/ui_confirm.wav");
+
 	// 하나라도 nullptr 이면 실패 (원인 파일명은 로그에)
 	return m_logo && m_pressEnter && m_puyoSheet;
 }
@@ -36,12 +42,16 @@ void TitleScene::Update(float dt)
 
 	const auto& input = GetInput();
 	
+	if (input.IsPressed(VK_RETURN) || input.IsMousePressed(Engine::MouseButton::Left)) {
+		// 재생 직후 이 씬은 사라지지만 소리는 끝까지 난다
+		//  (Audio 가 shared_ptr 를 들고 있어서 캐시 정리에도 데이터가 살아 있다)
+		GetAudio().Play(m_seStart);
+		ChangeScene<GameScene>();
+	}
+
 	if (input.IsPressed(VK_ESCAPE))
 		Quit();
 
-	// 클릭으로도 시작
-	if (input.IsPressed(VK_RETURN) || input.IsMousePressed(Engine::MouseButton::Left))
-		ChangeScene<GameScene>();
 #ifdef _DEBUG
 	// 오른쪽 클릭 = 좌표 확인용 (출력 창·로그 파일에 찍힌다)
 	if (input.IsMousePressed(Engine::MouseButton::Right)) {

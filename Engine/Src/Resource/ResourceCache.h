@@ -3,6 +3,7 @@
 #include <string>
 #include <unordered_map>
 #include "Texture\Texture.h"
+#include "Audio\Sound.h"
 
 namespace Engine {
 	// ---------------------------------------------------------------
@@ -34,6 +35,8 @@ namespace Engine {
 		// 캐시만 들고 있는(= 아무 씬도 안 쓰는) 텍스처를 해제
 		void ReleaseUnused();
 
+		std::shared_ptr<Sound> GetSound(const std::wstring& path);
+
 	private:
 		ID3D11Device* m_device = nullptr;
 
@@ -41,6 +44,8 @@ namespace Engine {
 		// (std::map 은 정렬된 트리라 O(log n). 순서가 필요 없으면 이쪽)
 		// 키는 "글자 그대로" 비교한다 → L"Assets/a.png" 와 L"Assets\\a.png" 는 다른 키
 		std::unordered_map<std::wstring, std::shared_ptr<Texture>> m_textures;
+
+		std::unordered_map<std::wstring, std::shared_ptr<Sound>> m_sounds;
 	};
 
 }

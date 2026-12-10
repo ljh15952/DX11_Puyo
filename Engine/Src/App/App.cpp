@@ -24,6 +24,8 @@ namespace Engine {
 
 		m_resources.Init(m_graphics.GetDevice());
 
+		m_audio.Init();   // 실패해도 무음 모드로 계속 → 반환값으로 막지 않는다
+
 		if (!m_renderer.Init(m_graphics)) {
 			Log::Error("SpriteRenderer 초기화 실패");
 			MessageBoxW(nullptr, L"SpriteRenderer 초기화 실패", L"Error", MB_OK);
@@ -71,6 +73,8 @@ namespace Engine {
 				if (m_pendingOp != SceneOp::None)
 					break;
 			}
+
+			m_audio.Update();   // 다 끝난 효과음 정리 (프레임에 한 번이면 충분)
 
 			// 입력·로직은 맨 위 씬만 → 아래 GameScene 은 Update 가 안 불려서 "멈춘다"
 			m_graphics.BeginFrame(0.0f, 0.0f, 0.0f);

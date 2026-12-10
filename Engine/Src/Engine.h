@@ -21,3 +21,5 @@
 #include "App\App.h"
 #include "UI\Button.h"
 #include "UI\Menu.h"
+#include "Audio\Sound.h"
+#include "Audio\Audio.h"

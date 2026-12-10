@@ -15,4 +15,9 @@ private:
 	PuyoView  m_view;
 
 	float m_gameOverTimer = 0.0f;
+
+	std::shared_ptr<Engine::Sound> m_seMove;
+	std::shared_ptr<Engine::Sound> m_seRotate;
+	std::shared_ptr<Engine::Sound> m_sePop;
+	int m_lastChain = 0;   // 지난 Update 때의 연쇄 수. 늘어났으면 "방금 터졌다"
 };

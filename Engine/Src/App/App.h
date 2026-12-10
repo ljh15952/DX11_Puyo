@@ -8,6 +8,7 @@
 #include "Scene\Scene.h"
 #include "Resource\ResourceCache.h"
 #include <vector>
+#include "Audio\Audio.h"
 
 namespace Engine {
 
@@ -46,6 +47,8 @@ namespace Engine {
 
 		ResourceCache& GetResources() { return m_resources; }
 
+		Audio& GetAudio() { return m_audio; }
+
 	private:
 		void UpdateFps(float dt);
 
@@ -58,6 +61,8 @@ namespace Engine {
 		SpriteRenderer m_renderer;
 		ResourceCache m_resources;
 		Timer m_timer;
+
+		Audio m_audio;   // 소멸은 거꾸로 → 씬들이 먼저 사라진 뒤 Audio 가 남은 보이스를 정리
 
 		std::wstring m_title;
 		float m_fpsTimer = 0.0f;

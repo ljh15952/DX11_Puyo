@@ -11,6 +11,7 @@ private:
 	std::shared_ptr<Engine::Texture> m_logo;
 	std::shared_ptr<Engine::Texture> m_pressEnter;
 	std::shared_ptr<Engine::Texture> m_puyoSheet;
+	std::shared_ptr<Engine::Sound> m_seStart;
 
 	float m_time = 0.0f; // 씬이 시작된 뒤 지난 시간 
 };
