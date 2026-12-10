@@ -6,20 +6,10 @@
 
 namespace Engine {
 
-	namespace {
-		// 모양 상수 (지금은 모든 버튼 공통. 버튼마다 바꾸고 싶어지면 "Style" 구조체로 뺀다)
-		constexpr float kBorder = 2.0f; // 테두리 두께(px)
-		constexpr Color kBorderNormal{ 0.45f, 0.45f, 0.55f, 1.0f };
-		constexpr Color kBorderHover{ 1.00f, 0.90f, 0.30f, 1.0f };   // 제목 글자와 같은 노랑
-		constexpr Color kFillNormal{ 0.15f, 0.15f, 0.22f, 0.9f };
-		constexpr Color kFillHover{ 0.25f, 0.25f, 0.38f, 0.9f };
-		constexpr Color kFillPressed{ 0.08f, 0.08f, 0.12f, 0.9f };
-	}
-
 	// 멤버 초기화 리스트에서 std::move: 매개변수(복사본)의 내용물을 멤버로 "옮긴다"
 	// std::string 이면 글자 버퍼 포인터만 넘어가고 글자 복사가 없다. 옮긴 뒤 매개변수는 빈 껍데기
-	Button::Button(const Rect& rect, std::string label, Callback onClick)
-		: m_rect(rect), m_label(std::move(label)), m_onClick(std::move(onClick))
+	Button::Button(const Rect& rect, std::string label, Callback onClick, const ButtonStyle& style)
+		: m_rect(rect), m_label(std::move(label)), m_onClick(std::move(onClick)), m_style(style)
 	{
 	}
 
@@ -60,19 +50,22 @@ namespace Engine {
 		// "눌린 모양" 은 여전히 마우스 기준 (장전 + 위에 있음)
 		const bool down = m_pressed && m_hovered;
 
-		// 강조색은 m_hovered 대신 인자 highlighted 로 정한다
-		renderer.DrawRect(m_rect, highlighted ? kBorderHover : kBorderNormal);
-		const Rect inner{ m_rect.x + kBorder, m_rect.y + kBorder,
-			m_rect.width - kBorder * 2, m_rect.height - kBorder * 2 };
-		renderer.DrawRect(inner, down ? kFillPressed : (highlighted ? kFillHover : kFillNormal));
+		// 긴 이름을 매번 쓰지 않게 짧은 별명(참조). 복사가 아니라 m_style 그 자체를 가리킨다
+		const ButtonStyle& s = m_style;
+		const float b = s.borderWidth;
 
-		// 글자: 버튼 한가운데. 눌린 동안 2px 아래로 → "꾹 들어간" 느낌
+		// 강조색은 m_hovered 대신 인자 highlighted 로 정한다
+		renderer.DrawRect(m_rect, highlighted ? s.borderHighlight : s.borderNormal);
+		const Rect inner{ m_rect.x + b, m_rect.y + b, m_rect.width - b * 2, m_rect.height - b * 2 };
+		renderer.DrawRect(inner, down ? s.fillPressed : (highlighted ? s.fillHighlight : s.fillNormal));
+
+		// 글자: 버튼 한가운데. 눌린 동안 pressOffset 만큼 아래로 → "꾹 들어간" 느낌
 		// 버튼 위치·크기를 정수로 두면 여기 결과도 정수 → 글자가 흐려지지 않는다
 		Vec2 pos{
-			m_rect.x + (m_rect.width - font.MeasureWidth(m_label)) * 0.5f,
-			m_rect.y + (m_rect.height - font.GetLineHeight()) * 0.5f };
+			m_rect.x + (m_rect.width - font.MeasureWidth(m_label, s.textScale)) * 0.5f,
+			m_rect.y + (m_rect.height - font.GetLineHeight(s.textScale)) * 0.5f };
 		if (down)
-			pos.y += 2.0f;
-		font.Draw(renderer, m_label, pos);
+			pos.y += s.pressOffset;
+		font.Draw(renderer, m_label, pos, s.textScale, s.textColor);
 	}
 }

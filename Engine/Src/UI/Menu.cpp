@@ -4,34 +4,80 @@
 
 namespace Engine {
 
-	void Menu::SetLayout(Vec2 topCenter, Vec2 itemSize, float gap)
+	void Menu::SetLayout(Vec2 center, Vec2 itemSize, float gap, MenuDirection direction)
 	{
-		m_topCenter = topCenter;
+		m_center = center;
 		m_itemSize = itemSize;
 		m_gap = gap;
+		m_direction = direction;
+		Relayout();   // 버튼을 먼저 넣고 나중에 SetLayout 해도 맞게
+	}
+
+	void Menu::SetStyle(const ButtonStyle& style)
+	{
+		m_style = style;
+		for (auto& button : m_buttons)
+			button.SetStyle(style);
+	}
+
+	void Menu::SetOnCancel(Button::Callback onCancel)
+	{
+		m_onCancel = std::move(onCancel);
 	}
 
 	void Menu::AddItem(std::string label, Button::Callback onClick)
 	{
-		// n 번째 버튼의 y = 첫 y + n × (버튼 높이 + 간격)
-		const float n = static_cast<float>(m_buttons.size());
-		const Rect rect{
-			m_topCenter.x - m_itemSize.x * 0.5f,
-			m_topCenter.y + n * (m_itemSize.y + m_gap),
-			m_itemSize.x, m_itemSize.y };
-		m_buttons.emplace_back(rect, std::move(label), std::move(onClick));
+		// 위치는 Relayout 이 정하니 일단 빈 Rect{} 로 만든다
+		m_buttons.emplace_back(Rect{}, std::move(label), std::move(onClick), m_style);
+		Relayout();
+	}
+
+	void Menu::SetFocus(int index)
+	{
+		if (index >= 0 && index < static_cast<int>(m_buttons.size()))
+			m_focus = index;
+	}
+
+	void Menu::Relayout()
+	{
+		const int count = static_cast<int>(m_buttons.size());
+		const bool horizontal = (m_direction == MenuDirection::Horizontal);
+
+		// 한 칸 = 버튼 + 간격.  덩어리 전체 길이 = 버튼 n 개 + 간격 (n-1) 개 = 한 칸 × n - 간격
+		const float step = (horizontal ? m_itemSize.x : m_itemSize.y) + m_gap;
+		const float total = step * static_cast<float>(count) - m_gap;
+
+		// 덩어리의 왼쪽 위 = 가운데 - 덩어리 크기의 절반 (Vec2 연산자를 그대로 쓴다)
+		const Vec2 blockSize = horizontal ? Vec2{ total, m_itemSize.y } : Vec2{ m_itemSize.x, total };
+		const Vec2 topLeft = m_center - blockSize * 0.5f;
+
+		for (int i = 0; i < count; ++i) {
+			// i 번째 버튼 = 왼쪽 위에서 방향으로 i 칸
+			const float offset = step * static_cast<float>(i);
+			const Vec2 pos = topLeft + (horizontal ? Vec2{ offset, 0.0f } : Vec2{ 0.0f, offset });
+			m_buttons[i].SetRect(MakeRect(pos, m_itemSize));
+		}
 	}
 
 	void Menu::Update(const Input& input)
 	{
+		// 0) 취소(ESC): 버튼이 하나도 없어도 동작하게 맨 앞에서
+		if (m_onCancel && input.IsPressed(VK_ESCAPE)) {
+			m_onCancel();
+			return;
+		}
+
 		if (m_buttons.empty())
-			return; // 아래의 % count 가 0 으로 나누기가 되지 않게
+			return;
 		const int count = static_cast<int>(m_buttons.size());
 
-		// 1) 키보드: 위아래로 포커스 이동 (끝에서 반대쪽 끝으로 돈다)
-		if (input.IsPressed(VK_UP))
+		// 1) 키보드: 방향에 맞는 키로 포커스 이동 (끝에서 반대쪽 끝으로 돈다)
+		const bool horizontal = (m_direction == MenuDirection::Horizontal);
+		const int prevKey = horizontal ? VK_LEFT : VK_UP;
+		const int nextKey = horizontal ? VK_RIGHT : VK_DOWN;
+		if (input.IsPressed(prevKey))
 			m_focus = (m_focus - 1 + count) % count;
-		if (input.IsPressed(VK_DOWN))
+		if (input.IsPressed(nextKey))
 			m_focus = (m_focus + 1) % count;
 
 		// 2) 마우스: "이번 프레임에 움직였을 때만" 호버가 포커스를 가져간다
@@ -49,8 +95,8 @@ namespace Engine {
 				m_focus = i;
 		}
 
-		// 3) Enter: 포커스가 있는 버튼을 "클릭한 것으로" 친다
-		if (input.IsPressed(VK_RETURN))
+		// 3) 확정: Enter 또는 Space → 포커스가 있는 버튼을 "클릭한 것으로" 친다
+		if (input.IsPressed(VK_RETURN) || input.IsPressed(VK_SPACE))
 			m_buttons[m_focus].Click();
 	}
 

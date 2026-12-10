@@ -5,27 +5,25 @@
 
 using Engine::Vec2;
 using Engine::Color;
-using Engine::Rect;
 
 bool ResultScene::OnEnter()
 {
 	if (!m_font.Init(GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32))
 		return false;
 
-	// 버튼 2개를 가로로 나란히, 화면 가운데에
-	// 화면 크기가 필요하니 생성자가 아니라 여기서 배치 (생성자에서는 m_app 이 아직 없다)
-	constexpr float kW = 160.0f, kH = 48.0f, kGap = 40.0f, kY = 400.0f;
-	const float left = (GetScreenSize().x - (kW * 2 + kGap)) * 0.5f;   // 800 이면 220
+	// 가로 메뉴: 버튼 160x48 × 2개 + 간격 40 = 폭 360
+	// 덩어리 가운데 (400, 424) → 왼쪽 위 (220, 400). 예전 버튼과 같은 자리
+	m_menu.SetLayout(Vec2{ GetScreenSize().x * 0.5f, 424.0f }, Vec2{ 160.0f, 48.0f }, 40.0f,
+		Engine::MenuDirection::Horizontal);
 
-	// emplace_back(인자...): 인자를 Button 생성자에 그대로 넘겨 vector 안에서 바로 만든다
-	//
-	// [this] = "캡처": 람다가 이 씬의 포인터를 복사해서 들고 다닌다 → 람다 안에서 멤버 함수를 부를 수 있다
-	// 이 람다는 ResultScene 의 멤버 함수 "안에서" 만들어졌으므로 protected 인 ChangeScene 도 부를 수 있다
-	// 주의: 람다가 this 를 들고 있으니 씬보다 오래 살면 안 된다 → 버튼이 씬의 멤버라 씬과 함께 사라져서 안전
-	m_buttons.emplace_back(Rect{ left,kY,kW,kH }, "TITLE", [this] {ChangeScene<TitleScene>();});
-	m_buttons.emplace_back(Rect{ left + kW + kGap, kY, kW, kH }, "RETRY", [this] { ChangeScene<GameScene>(); });
+	// 지정 초기화: 강조 테두리만 초록으로, 나머지는 기본 모양 그대로
+	// { } 만 써도 되는 이유: SetStyle 의 매개변수 타입(ButtonStyle)을 컴파일러가 알기 때문
+	m_menu.SetStyle({ .borderHighlight = Color{ 0.4f, 1.0f, 0.5f, 1.0f } });
+
+	m_menu.AddItem("TITLE", [this] { ChangeScene<TitleScene>(); });
+	m_menu.AddItem("RETRY", [this] { ChangeScene<GameScene>(); });
+	m_menu.SetFocus(1);   // 처음 포커스 = RETRY. 버튼이 생긴 "뒤에" 불러야 한다
 	return true;
-
 
 }
 
@@ -34,15 +32,11 @@ void ResultScene::Update(float dt)
 	m_time += dt;
 	const auto& input = GetInput();
 
-	if (input.IsPressed(VK_RETURN))
-		ChangeScene<TitleScene>();
-	else if (input.IsPressed('R'))   // 바로 다시 하기
+	if (input.IsPressed('R'))
 		ChangeScene<GameScene>();
 
 
-	// auto& : 참조로 받는다. auto 만 쓰면 버튼이 "복사" 되어 복사본의 상태(m_pressed)만 바뀐다
-	for (auto& button : m_buttons)
-		button.Update(input); // 개인적으로 씬에서 버튼 업데이트 하고 싶지 않음, 
+	m_menu.Update(input);   // ←→·Enter·Space·마우스
 }
 
 void ResultScene::Draw(Engine::SpriteRenderer& renderer)
@@ -63,8 +57,7 @@ void ResultScene::Draw(Engine::SpriteRenderer& renderer)
 
 	// 0.5초 보이고 0.5초 숨기기
 	if (std::fmod(m_time, 1.0f) < 0.5f)
-		drawCentered("ENTER: TITLE   R: RETRY", 490.0f, 1.0f, Color{ 0.7f, 0.7f, 0.7f, 1.0f });
+		drawCentered("LEFT/RIGHT + ENTER   R: RETRY", 490.0f, 1.0f, Color{ 0.7f, 0.7f, 0.7f, 1.0f });
 
-	for (const auto& button : m_buttons)
-		button.Draw(renderer, m_font);
+	m_menu.Draw(renderer, m_font);
 }

@@ -14,27 +14,22 @@ bool PauseScene::OnEnter()
 	if (!m_font.Init(GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32))
 		return false;
 
-	// 가운데 x = 화면 절반, 첫 버튼 y = 280, 버튼 200x44, 간격 12 → y = 280, 336, 392
-	m_menu.SetLayout(Vec2{ GetScreenSize().x * 0.5f, 280.0f }, Vec2{ 200.0f, 44.0f }, 12.0f);
+	// 덩어리 가운데 = (화면 절반, 360). 버튼 200x44 × 3개 + 간격 12 × 2 = 높이 156
+	// → 위 끝 = 360 - 78 = 282. 버튼 y = 282, 338, 394
+	m_menu.SetLayout(Vec2{ GetScreenSize().x * 0.5f, 360.0f }, Vec2{ 200.0f, 44.0f }, 12.0f);
+	m_menu.SetOnCancel([this] { PopScene(); });   // ESC = RESUME 과 같은 일
 
 	// 예전의 kItems 배열 + enum + switch 가 "글자와 할 일을 한 줄에" 로 합쳐졌다
 	// 항목을 추가·순서 변경해도 고칠 곳이 이 한 줄뿐
 	m_menu.AddItem("RESUME", [this] { PopScene(); });
-	m_menu.AddItem("RETRY", [this] { ChangeScene<GameScene>(); });   // 스택 전부(게임+일시정지) 교체
+	m_menu.AddItem("RETRY", [this] { ChangeScene<GameScene>(); }); // 스택 전부(게임+일시정지) 교체
 	m_menu.AddItem("TITLE", [this] { ChangeScene<TitleScene>(); });
 	return true;
 }
 
 void PauseScene::Update(float /*dt*/)
 {
-	const auto& input = GetInput();
-
-	if (input.IsPressed(VK_ESCAPE)) {
-		PopScene();
-		return;
-	}
-
-	m_menu.Update(input);   // ↑↓·Enter·마우스 전부 여기서
+	m_menu.Update(GetInput()); // ↑↓·Enter·Space·ESC·마우스 전부 여기서
 }
 
 void PauseScene::Draw(Engine::SpriteRenderer& renderer)
