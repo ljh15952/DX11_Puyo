@@ -26,7 +26,9 @@ namespace Engine {
 
 
 		// ---- Window 가 호출하는 쪽 ----
-		void BeginFrame(); // 메시지 처리 "직전"에: 현재 → 이전 으로 복사
+		// 게임 로직 Update 1회가 "끝난 뒤" 에: 현재 → 이전 으로 복사 (App 이 호출)
+		// "막 누름" 은 다음 Update 한 번이 볼 때까지 남아 있고, 본 뒤에는 사라진다
+		void EndUpdate();
 		void OnKeyDown(WPARAM vk);
 		void OnKeyUp(WPARAM vk);
 		void Clear(); // 모든 키를 뗀 상태로 (창이 포커스를 잃었을 때)

@@ -41,7 +41,10 @@ namespace Engine {
 
 		// 게임은 읽기만 하므로 const 참조로 빌려준다 (복사 X, 수정 X)
 		const Input& GetInput() const { return m_input; }
-
+		// const 오버로드: 이름·인자가 같고 const 만 다른 짝
+		// const 인 Window(또는 const 함수 안)에서 부르면 위의 읽기 전용, 아니면 이쪽이 골라진다
+		// App 이 EndUpdate 를 부르려고 쓴다 (std::vector 의 operator[] 도 이렇게 2개다)
+		Input& GetInput() { return m_input; }
 	private:
 		// OS 는 Window 객체(this)를 모르므로 인자 4개만 넘겨준다.
 		// 멤버 함수는 this 를 숨은 인자로 받아야 하니 안 맞음 → this 가 없는 static 으로 만든다.

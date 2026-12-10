@@ -63,6 +63,13 @@ namespace Engine {
 		float m_fpsTimer = 0.0f;
 		int m_frameCount = 0;
 
+		int m_updateCount = 0; // 1초 동안 Update 가 몇 번 돌았나 (UPS = Updates Per Second)
+
+		// ---- 고정 타임스텝 ----
+		// static constexpr 멤버: 객체마다 따로 갖지 않는 "클래스 공용 상수"
+		static constexpr float kFixedDt = 1.0f / 60.0f;   // 로직 1회 = 1/60초 (화면 주사율과 무관하게 항상 이 간격)
+		float m_accumulator = 0.0f;   // 아직 로직으로 "소화" 하지 못한 시간 (초)
+
 		bool ApplySceneChange(); // 예약된 씬이 있으면 교체. OnEnter 실패 시 false
 
 		// 씬 스택: vector 의 back() 이 "맨 위" = 지금 입력을 받는 씬

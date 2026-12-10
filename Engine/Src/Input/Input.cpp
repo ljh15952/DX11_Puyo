@@ -22,7 +22,7 @@ namespace Engine {
 		return IsValid(vk) && !m_current[vk] && m_previous[vk];
 	}
 
-	void Input::BeginFrame() {
+	void Input::EndUpdate() {
 		std::memcpy(m_previous, m_current, sizeof(m_current));
 		std::memcpy(m_mousePrevious, m_mouseCurrent, sizeof(m_mouseCurrent));
 		m_mousePrevPos = m_mousePos;

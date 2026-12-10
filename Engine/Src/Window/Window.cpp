@@ -88,9 +88,7 @@ namespace Engine {
 	bool Window::ProcessMessage() {
 		MSG msg;
 
-		// 이번 프레임 메시지를 처리하기 "전에" 현재 상태를 이전으로 넘긴다
-		// 순서가 반대면 이전 = 현재 가 되어 IsPressed 가 영원히 false
-		m_input.BeginFrame();
+		// (현재 → 이전 복사는 이제 App 이 Update 마다 m_input.EndUpdate() 로 한다)
 
 		// PeekMessage: 메시지가 없으면 기다리지 않고 바로 돌아옴
 		while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {

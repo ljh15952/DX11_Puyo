@@ -46,12 +46,33 @@ namespace Engine {
 				return -1;
 
 			m_timer.Tick();
-			float dt = m_timer.GetDeltaTime();
+			const float frameDt = m_timer.GetDeltaTime();   // 이번 프레임에 실제로 흐른 시간 
 
-			UpdateFps(dt);
+			UpdateFps(frameDt);
+
+			// ■ 고정 타임스텝: 흐른 시간을 "저금통" 에 넣고, 1/60초씩 꺼내 쓰며 로직을 돌린다
+			//  144Hz 모니터(프레임 ≒ 0.007초): 대부분 0번, 가끔 1번 → 로직은 여전히 1초에 60번
+			//  20fps 로 느려짐(프레임 = 0.05초): 한 프레임에 3번 → 로직은 여전히 1초에 60번
+			//  → 화면이 몇 번 그려지든 게임 속도·결과가 같다
+			//
+			//  "죽음의 나선" 방지: Update 가 1/60초보다 오래 걸리면 빚이 점점 불어나 멈춰 버린다
+			//  Timer 가 dt 를 0.1초로 자르므로 한 프레임 최대 6번 → 게임이 "느려질" 뿐 멈추지 않는다
+			m_accumulator += frameDt;
+			while (m_accumulator >= kFixedDt) {
+				// 입력·로직은 맨 위 씬만 → 아래 GameScene 은 Update 가 안 불려서 "멈춘다"
+				//  dt 는 언제나 kFixedDt 라서 씬 코드는 고칠 필요가 없다
+				m_scenes.back()->Update(kFixedDt);
+				m_window.GetInput().EndUpdate();   // 이번 Update 가 본 "막 누름" 은 소비 완료
+				m_accumulator -= kFixedDt;
+				++m_updateCount;
+
+				// 씬 교체가 예약됐으면 남은 몫은 다음 프레임에 (새 씬으로)
+				//  계속 돌면 곧 사라질 씬의 Update 가 한 번 더 불린다
+				if (m_pendingOp != SceneOp::None)
+					break;
+			}
 
 			// 입력·로직은 맨 위 씬만 → 아래 GameScene 은 Update 가 안 불려서 "멈춘다"
-			m_scenes.back()->Update(dt);
 			m_graphics.BeginFrame(0.0f, 0.0f, 0.0f);
 			// 그리기는 아래 → 위 순서로 전부 (나중에 그린 것이 위에 덮인다 = "화가 알고리즘")
 			// const auto& : unique_ptr 를 복사하지 않고(복사 불가) 참조로 본다
@@ -95,10 +116,13 @@ namespace Engine {
 		++m_frameCount;
 		m_fpsTimer += dt;
 		if (m_fpsTimer >= 1.0f) {
-			std::wstring text = m_title + L"  FPS: " + std::to_wstring(m_frameCount);
+			// FPS = 화면을 그린 횟수, UPS = 로직을 돌린 횟수. 고정 타임스텝이면 UPS 는 항상 60 근처
+			std::wstring text = m_title + L"  FPS: " + std::to_wstring(m_frameCount)
+				+ L"  UPS: " + std::to_wstring(m_updateCount);
 			m_window.SetTitle(text.c_str());
 			m_frameCount = 0;
-			m_fpsTimer -= 1.0f;
+			m_updateCount = 0;
+			m_fpsTimer -= 1.0f; // 0 으로 지우지 않고 1초만 뺀다 → 넘친 자투리가 다음 1초로 이어진다
 		}
 	}
 
