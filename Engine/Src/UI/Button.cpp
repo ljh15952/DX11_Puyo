@@ -23,7 +23,7 @@ namespace Engine {
 	{
 	}
 
-	void Button::Update(const Input& input)
+	bool Button::Update(const Input& input)
 	{
 		m_hovered = Contains(m_rect, input.GetMousePos());
 
@@ -40,22 +40,31 @@ namespace Engine {
 			const bool clicked = m_pressed && m_hovered;
 			m_pressed = false;
 
-			// std::function 이 비어 있으면(콜백 없이 만든 버튼) 부르면 예외 → bool 변환으로 확인
-			if (clicked && m_onClick)
-				m_onClick();
-
+			if (clicked) {
+				Click();
+				return true;
+			}
 		}
+		return false;
 	}
 
-	void Button::Draw(SpriteRenderer& renderer, const BitmapFont& font) const {
+	void Button::Click()
+	{
+		// std::function 이 비어 있으면(콜백 없이 만든 버튼) 부르면 예외 → bool 변환으로 확인
+		if (m_onClick)
+			m_onClick();
+	}
 
+	void Button::Draw(SpriteRenderer& renderer, const BitmapFont& font, bool highlighted) const {
+
+		// "눌린 모양" 은 여전히 마우스 기준 (장전 + 위에 있음)
 		const bool down = m_pressed && m_hovered;
 
-		// 테두리: 큰 사각형을 테두리 색으로 칠하고, 그 위를 한 둘레(kBorder) 작은 사각형으로 덮는다
-		renderer.DrawRect(m_rect, m_hovered ? kBorderHover : kBorderNormal);
+		// 강조색은 m_hovered 대신 인자 highlighted 로 정한다
+		renderer.DrawRect(m_rect, highlighted ? kBorderHover : kBorderNormal);
 		const Rect inner{ m_rect.x + kBorder, m_rect.y + kBorder,
 			m_rect.width - kBorder * 2, m_rect.height - kBorder * 2 };
-		renderer.DrawRect(inner, down ? kFillPressed : (m_hovered ? kFillHover : kFillNormal));
+		renderer.DrawRect(inner, down ? kFillPressed : (highlighted ? kFillHover : kFillNormal));
 
 		// 글자: 버튼 한가운데. 눌린 동안 2px 아래로 → "꾹 들어간" 느낌
 		// 버튼 위치·크기를 정수로 두면 여기 결과도 정수 → 글자가 흐려지지 않는다

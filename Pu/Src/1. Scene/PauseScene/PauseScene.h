@@ -12,5 +12,5 @@ public:
 
 private:
 	Engine::BitmapFont m_font;
-	int m_cursor = 0; // 선택 중인 메뉴 번호 (kItems 의 인덱스)
+	Engine::Menu m_menu; // 커서 번호(m_cursor)는 이제 Menu 안의 포커스가 맡는다
 };

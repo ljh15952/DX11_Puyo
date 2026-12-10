@@ -26,9 +26,17 @@ namespace Engine {
 		// label·onClick 을 "값으로" 받아서 멤버로 std::move → 복사 없이 옮겨 담는다
 		Button(const Rect& rect, std::string label, Callback onClick);
 
-		void Update(const Input& input); // 마우스 판정. 클릭이 완성되면 그 자리에서 onClick 을 부른다
+		// 마우스 판정. 클릭이 완성되면 onClick 을 부르고 true 를 돌려준다
+		// (혼자 쓸 때는 반환값을 무시해도 된다. Menu 는 이걸 보고 "이번 프레임은 끝" 을 판단)
+		bool Update(const Input& input);
 
-		void Draw(SpriteRenderer& renderer, const BitmapFont& font) const; // 상태만 읽어서 그린다
+		void Click(); // 마우스 없이 "눌린 것으로" 친다 (Menu 의 Enter 키용)
+		bool IsHovered() const { return m_hovered; }
+
+		// 혼자 쓸 때: 강조 = "마우스가 위에 있나" (아래 3인자 버전에 m_hovered 를 넘겨 위임)
+		void Draw(SpriteRenderer& renderer, const BitmapFont& font) const { Draw(renderer, font, m_hovered); }
+		// 강조 여부를 "밖에서" 정할 때 (Menu 가 포커스 번호로 정한다)
+		void Draw(SpriteRenderer& renderer, const BitmapFont& font, bool highlighted) const;
 
 	private:
 		Rect m_rect;

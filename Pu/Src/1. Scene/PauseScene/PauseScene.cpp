@@ -6,48 +6,35 @@
 namespace {
 	using Engine::Vec2;
 	using Engine::Color;
-
-	// 메뉴 항목. 순서 = 커서 번호
-	constexpr std::string_view kItems[] = { "RESUME", "RETRY", "TITLE" };
-
-	constexpr int kItemCount = static_cast<int>(std::size(kItems));
-	enum MenuItem { Resume = 0, Retry = 1, Title = 2 }; // switch 에서 0, 1, 2 대신 이름으로
 }
 
 bool PauseScene::OnEnter()
 {
 	// GameScene 이 이미 읽어 둔 폰트 → 캐시가 같은 것을 돌려준다 (로그에 "텍스처 로드" 가 안 찍힌다)
-	return m_font.Init(GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32);
+	if (!m_font.Init(GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32))
+		return false;
+
+	// 가운데 x = 화면 절반, 첫 버튼 y = 280, 버튼 200x44, 간격 12 → y = 280, 336, 392
+	m_menu.SetLayout(Vec2{ GetScreenSize().x * 0.5f, 280.0f }, Vec2{ 200.0f, 44.0f }, 12.0f);
+
+	// 예전의 kItems 배열 + enum + switch 가 "글자와 할 일을 한 줄에" 로 합쳐졌다
+	// 항목을 추가·순서 변경해도 고칠 곳이 이 한 줄뿐
+	m_menu.AddItem("RESUME", [this] { PopScene(); });
+	m_menu.AddItem("RETRY", [this] { ChangeScene<GameScene>(); });   // 스택 전부(게임+일시정지) 교체
+	m_menu.AddItem("TITLE", [this] { ChangeScene<TitleScene>(); });
+	return true;
 }
 
 void PauseScene::Update(float /*dt*/)
 {
 	const auto& input = GetInput();
 
-	if (input.IsPressed(VK_UP))
-		m_cursor = (m_cursor - 1 + kItemCount) % kItemCount;
-	if (input.IsPressed(VK_DOWN))
-		m_cursor = (m_cursor + 1) % kItemCount;
-
 	if (input.IsPressed(VK_ESCAPE)) {
 		PopScene();
 		return;
 	}
 
-	if (input.IsPressed(VK_RETURN)) {
-		switch (m_cursor) {
-		case MenuItem::Resume:
-			PopScene();
-			break;
-		case Retry:
-			ChangeScene<GameScene>();
-			break; // 스택 전부(게임+일시정지) 교체
-		case Title:
-			ChangeScene<TitleScene>();
-			break;
-		}
-	}
-
+	m_menu.Update(input);   // ↑↓·Enter·마우스 전부 여기서
 }
 
 void PauseScene::Draw(Engine::SpriteRenderer& renderer)
@@ -64,18 +51,5 @@ void PauseScene::Draw(Engine::SpriteRenderer& renderer)
 	const float titleX = (screenW - m_font.MeasureWidth(kTitle, 2.0f)) * 0.5f;
 	m_font.Draw(renderer, kTitle, Vec2{ titleX, 180.0f }, 2.0f, Color{ 1.0f, 0.9f, 0.3f, 1.0f });
 
-	// 메뉴: 항목마다 가운데 정렬하면 길이가 달라 왼쪽 끝이 들쭉날쭉 → "가장 긴 줄" 기준으로 한 x 에 왼쪽 정렬
-	float menuW = 0.0f;
-	for (std::string_view item : kItems)
-		menuW = std::max(menuW, m_font.MeasureWidth(item));
-	menuW += m_font.MeasureWidth("> ");
-	const float menuX = (screenW - menuW) * 0.5f;
-
-	for (int i = 0; i < kItemCount; ++i) {
-		const bool selected = (i == m_cursor);
-		// 고정폭 폰트라 "> " 와 "  " 의 폭이 같다 → 커서가 움직여도 글자가 흔들리지 않는다
-		const std::string text = std::format("{}{}", selected ? "> " : "  ", kItems[i]);
-		m_font.Draw(renderer, text, Vec2{ menuX, 300.0f + i * 50.0f }, 1.0f,
-			selected ? Engine::Colors::White : Color{ 0.6f, 0.6f, 0.6f, 1.0f });
-	}
+	m_menu.Draw(renderer, m_font);
 }
