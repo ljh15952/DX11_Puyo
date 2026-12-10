@@ -35,11 +35,7 @@ void TitleScene::Update(float dt)
 	m_time += dt;
 
 	const auto& input = GetInput();
-
-	// VK_RETURN = Enter 키 (옛 타자기의 "캐리지 리턴"에서 온 이름)
-	if (input.IsPressed(VK_RETURN))
-		ChangeScene<GameScene>();   // 예약만. 이 줄 뒤에 코드가 더 있어도 안전
-
+	
 	if (input.IsPressed(VK_ESCAPE))
 		Quit();
 

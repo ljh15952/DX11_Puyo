@@ -23,4 +23,6 @@ private:
 	int m_maxChain;
 	float m_time = 0.0f;
 
+	// Button 에는 기본 생성자가 없다 → 빈 vector 로 시작해서 OnEnter 에서 emplace_back
+	std::vector<Engine::Button> m_buttons;
 };
