@@ -165,6 +165,7 @@
     <ClInclude Include="Src\Log\Log.h" />
     <ClInclude Include="Src\Math\MathTypes.h" />
     <ClInclude Include="Src\Resource\ResourceCache.h" />
+    <ClInclude Include="Src\Save\SaveData.h" />
     <ClInclude Include="Src\Scene\Scene.h" />
     <ClInclude Include="Src\Sprite\SpriteRenderer.h" />
     <ClInclude Include="Src\Sprite\SpriteShader.h" />
@@ -172,6 +173,7 @@
     <ClInclude Include="Src\Timer\Timer.h" />
     <ClInclude Include="Src\UI\Button.h" />
     <ClInclude Include="Src\UI\Menu.h" />
+    <ClInclude Include="Src\Util\Paths.h" />
     <ClInclude Include="Src\Util\StringUtil.h" />
     <ClInclude Include="Src\Window\Window.h" />
   </ItemGroup>
@@ -184,12 +186,14 @@
     <ClCompile Include="Src\Input\Input.cpp" />
     <ClCompile Include="Src\Log\Log.cpp" />
     <ClCompile Include="Src\Resource\ResourceCache.cpp" />
+    <ClCompile Include="Src\Save\SaveData.cpp" />
     <ClCompile Include="Src\Scene\Scene.cpp" />
     <ClCompile Include="Src\Sprite\SpriteRenderer.cpp" />
     <ClCompile Include="Src\Texture\Texture.cpp" />
     <ClCompile Include="Src\Timer\Timer.cpp" />
     <ClCompile Include="Src\UI\Button.cpp" />
     <ClCompile Include="Src\UI\Menu.cpp" />
+    <ClCompile Include="Src\Util\Paths.cpp" />
     <ClCompile Include="Src\Util\StringUtil.cpp" />
     <ClCompile Include="Src\Window\Window.cpp" />
   </ItemGroup>

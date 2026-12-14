@@ -23,3 +23,5 @@
 #include "UI\Menu.h"
 #include "Audio\Sound.h"
 #include "Audio\Audio.h"
+#include "Util\Paths.h"
+#include "Save\SaveData.h"

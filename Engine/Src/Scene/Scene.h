@@ -11,6 +11,7 @@ namespace Engine {
     class Input;
     class ResourceCache;
     class Audio;
+    class SaveData;
 
     // ---------------------------------------------------------------
     // 씬(화면 하나)의 "약속" + 자식 씬이 쓰는 편의 함수
@@ -43,6 +44,7 @@ namespace Engine {
         Vec2 GetScreenSize() const;
         float GetTotalTime() const;
         Audio& GetAudio() const;
+        SaveData& GetSave() const;
 
         // 씬 전환을 한 줄로: ChangeScene<ResultScene>(점수, 최대연쇄)
         // Log::Info 와 같은 "가변 인자 템플릿 + 완벽 전달(std::forward)"

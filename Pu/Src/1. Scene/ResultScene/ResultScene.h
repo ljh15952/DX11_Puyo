@@ -21,6 +21,10 @@ private:
 	Engine::BitmapFont m_font;
 	int m_score;
 	int m_maxChain;
+
+	int m_highScore = 0;      // 이번 판까지 포함한 최고 점수
+	bool m_newRecord = false; // 이번 판이 최고 점수를 넘었나
+
 	float m_time = 0.0f;
 
 	Engine::Menu m_menu;   // 가로 메뉴 (TITLE / RETRY)

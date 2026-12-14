@@ -20,4 +20,6 @@ namespace Engine {
     void Scene::RequestChange(std::unique_ptr<Scene> next) { m_app->ChangeScene(std::move(next)); }
     void Scene::RequestPush(std::unique_ptr<Scene> next) { m_app->PushScene(std::move(next)); }
     Audio& Scene::GetAudio() const { return m_app->GetAudio(); }
+    SaveData& Scene::GetSave() const { return m_app->GetSave(); }
+
 }

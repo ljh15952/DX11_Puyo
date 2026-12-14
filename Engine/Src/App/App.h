@@ -9,6 +9,7 @@
 #include "Resource\ResourceCache.h"
 #include <vector>
 #include "Audio\Audio.h"
+#include "Save\SaveData.h"
 
 namespace Engine {
 
@@ -49,6 +50,8 @@ namespace Engine {
 
 		Audio& GetAudio() { return m_audio; }
 
+		SaveData& GetSave() { return m_save; }
+
 	private:
 		void UpdateFps(float dt);
 
@@ -63,6 +66,8 @@ namespace Engine {
 		Timer m_timer;
 
 		Audio m_audio;   // 소멸은 거꾸로 → 씬들이 먼저 사라진 뒤 Audio 가 남은 보이스를 정리
+
+		SaveData m_save;
 
 		std::wstring m_title;
 		float m_fpsTimer = 0.0f;

@@ -1,5 +1,6 @@
 #include "App.h"
 #include "Log\Log.h"
+#include "Util\Paths.h"
 
 namespace Engine {
 
@@ -11,6 +12,12 @@ namespace Engine {
 		Log::Info("App::Init {}x{}", width, height);
 
 		m_title = title;
+
+		// 저장 데이터: %APPDATA%\<타이틀>\save.ini
+		//  타이틀을 폴더 이름으로 쓴다 (나중에 "회사명\게임명" 처럼 따로 받게 바꿔도 좋다)
+		//  AppData 를 못 찾으면 빈 경로 → "Puyo\save.ini" = 작업 폴더 기준 상대 경로로라도 저장된다
+		//  읽기 실패는 로그만 남기고 계속 (세이브가 깨졌다고 게임이 안 켜지면 곤란)
+		m_save.Load(Paths::GetAppDataDirectory() / m_title / L"save.ini");
 
 		if (!m_window.Create(title, width, height)) {
 			Log::Error("Window 생성 실패");
@@ -86,6 +93,10 @@ namespace Engine {
 			m_graphics.EndFrame();
 
 		}
+
+		// 정상 종료 때 못 쓴 것을 마저 저장 (바뀐 게 없으면 아무것도 안 한다)
+		//  중요한 기록은 게임 쪽에서 바로 Save() 한다. 이건 안전망
+		m_save.Save();
 
 		Log::Info("종료");
 		Log::Shutdown();

@@ -32,6 +32,12 @@ bool TitleScene::OnEnter()
 	//  (Audio::Play 가 nullptr 를 조용히 무시한다. 원인은 로그에)
 	m_seStart = res.GetSound(L"Assets/Sounds/ui_confirm.wav");
 
+	if (!m_font.Init(res.GetTexture(L"Assets/font_ascii.png"), 20, 32))
+		return false;
+
+	// 없으면(첫 실행) 0
+	m_highScore = GetSave().GetInt("highScore", 0);
+
 	// 하나라도 nullptr 이면 실패 (원인 파일명은 로그에)
 	return m_logo && m_pressEnter && m_puyoSheet;
 }
@@ -99,4 +105,9 @@ void TitleScene::Draw(Engine::SpriteRenderer& renderer)
 		float h = static_cast<float>(m_pressEnter->GetHeight());
 		renderer.DrawSprite(*m_pressEnter, Rect{ (screenW - w) / 2, 420, w, h }, Color{ 1.0f, 0.95f, 0.5f, 1.0f });
 	}
+
+	// 최고 점수: 아래쪽 가운데
+	const std::string hi = std::format("HI-SCORE {:08}", m_highScore);
+	m_font.Draw(renderer, hi, Vec2{ (screenW - m_font.MeasureWidth(hi)) * 0.5f, 520.0f }, 1.0f,
+		Color{ 0.7f, 0.7f, 0.7f, 1.0f });
 }

@@ -11,6 +11,19 @@ bool ResultScene::OnEnter()
 	if (!m_font.Init(GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32))
 		return false;
 
+	// 기록 비교·갱신
+	auto& save = GetSave();
+	const int best = save.GetInt("highScore", 0);
+	m_newRecord = m_score > best;
+	m_highScore = std::max(best, m_score);
+	if (m_newRecord)
+		save.SetInt("highScore", m_score);
+	if (m_maxChain > save.GetInt("bestChain", 0))
+		save.SetInt("bestChain", m_maxChain);
+	// 바로 저장: 이 뒤에 게임이 죽거나 강제 종료돼도 기록은 남는다
+	//  (둘 다 안 바뀌었으면 Save 는 아무것도 안 한다)
+	save.Save();
+
 	// 가로 메뉴: 버튼 160x48 × 2개 + 간격 40 = 폭 360
 	// 덩어리 가운데 (400, 424) → 왼쪽 위 (220, 400). 예전 버튼과 같은 자리
 	m_menu.SetLayout(Vec2{ GetScreenSize().x * 0.5f, 424.0f }, Vec2{ 160.0f, 48.0f }, 40.0f,
@@ -54,6 +67,12 @@ void ResultScene::Draw(Engine::SpriteRenderer& renderer)
 	drawCentered(std::format("SCORE     {:08}", m_score), 260.0f, 1.0f, Engine::Colors::White);
 	drawCentered(std::format("MAX CHAIN {:8}", m_maxChain), 310.0f, 1.0f, Engine::Colors::White);
 	// {:8} = 폭 8칸, 오른쪽 정렬(숫자 기본) → 위 SCORE 숫자와 오른쪽 끝이 맞는다
+
+	drawCentered(std::format("HI-SCORE  {:08}", m_highScore), 350.0f, 1.0f, Color{ 0.7f, 0.7f, 0.7f, 1.0f });
+
+	// 신기록이면 RESULT 아래에서 빠르게 깜빡 (0.5초 주기)
+	if (m_newRecord && std::fmod(m_time, 0.5f) < 0.3f)
+		drawCentered("NEW RECORD!", 205.0f, 1.0f, Color{ 1.0f, 0.5f, 0.3f, 1.0f });
 
 	// 0.5초 보이고 0.5초 숨기기
 	if (std::fmod(m_time, 1.0f) < 0.5f)
