@@ -1,6 +1,9 @@
 #pragma once
 #include <memory>    // std::unique_ptr
 #include <string>
+#include <filesystem> // std::filesystem::path (m_logDirectory)
+//  SaveData.h 를 거쳐서도 들어오지만, 이 파일이 "직접 쓰는 타입" 은 직접 include 한다
+//  → 나중에 SaveData.h 가 <filesystem> 을 안 쓰게 바뀌어도 여기가 깨지지 않는다
 #include "Window\Window.h"
 #include "Graphics\Graphics.h"
 #include "Timer\Timer.h"
@@ -72,6 +75,8 @@ namespace Engine {
 		std::wstring m_title;
 		float m_fpsTimer = 0.0f;
 		int m_frameCount = 0;
+
+		std::filesystem::path m_logDirectory;   // 로그·크래시 덤프 폴더 (절대 경로)
 
 		int m_updateCount = 0; // 1초 동안 Update 가 몇 번 돌았나 (UPS = Updates Per Second)
 

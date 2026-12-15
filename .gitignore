@@ -26,3 +26,4 @@ Release/
 *.exp
 *.lib
 *.exe
+*.dmp

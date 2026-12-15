@@ -27,5 +27,28 @@ namespace Engine::Paths {
 		CoTaskMemFree(raw);
 		return result;
 	}
+
+
+	std::filesystem::path GetExeDirectory()
+	{
+		// GetModuleFileNameW(nullptr, ...) = 이 프로세스 exe 의 전체 경로 (...\Pu.exe)
+		//  버퍼가 모자라면 "잘린 경로" 를 넣고 버퍼 크기를 돌려준다 → 크기를 두 배로 늘려 다시
+		//  (MAX_PATH = 260 자. 긴 경로를 켠 PC 에서는 이보다 길 수 있다)
+		std::wstring buffer(MAX_PATH, L'\0');
+		for (;;) {
+			const DWORD length = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+			if (length == 0) {
+				Log::Warn("exe 경로를 얻지 못함 (에러 {})", GetLastError());
+				return {};
+			}
+			if (length < buffer.size()) {   // 다 들어갔다
+				buffer.resize(length);      // 뒤에 남은 L'\0' 들을 잘라 낸다
+				break;
+			}
+			buffer.resize(buffer.size() * 2);
+		}
+		// parent_path: 마지막 \ 앞까지 (...\Pu.exe → ...)
+		return std::filesystem::path(buffer).parent_path();
+	}
 }
 

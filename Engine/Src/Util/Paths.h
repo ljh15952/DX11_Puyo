@@ -17,5 +17,9 @@
 namespace Engine::Paths {
 	// %APPDATA% (예: C:\Users\이름\AppData\Roaming). 찾지 못하면 빈 경로
 	std::filesystem::path GetAppDataDirectory();
+
+	// 지금 실행 중인 exe 가 있는 폴더 (예: D:\...\bin\x64\Release). 찾지 못하면 빈 경로
+	//  "현재 폴더(작업 폴더)" 와는 다르다: 작업 폴더는 실행하는 방법에 따라 바뀐다
+	std::filesystem::path GetExeDirectory();
 }
 

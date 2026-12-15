@@ -1,17 +1,42 @@
 #include "App.h"
 #include "Log\Log.h"
 #include "Util\Paths.h"
+#include "Util\StringUtil.h"
+#include "Log\CrashHandler.h"
 
 namespace Engine {
 
 	bool App::Init(const wchar_t* title, int width, int height) {
 
-		// 실행 위치 기준 상대 경로. VS 에서 실행하면 작업 디렉터리 = Pu 폴더 → Pu\Logs\game.log
-		if (!Log::Init(L"Logs"))
+		m_title = title;   // 로그 폴더 이름에 쓰니까 맨 먼저
+
+		// ① 작업 폴더 정하기
+		//  exe 옆에 Assets 가 있으면(Release·배포) 그 폴더를 작업 폴더로
+		//   → 더블클릭·바로 가기·다른 폴더에서 실행해도 "Assets/..." 가 exe 옆을 가리킨다
+		//  없으면(Debug 를 VS 에서 실행) VS 가 정한 작업 폴더(Pu\) 그대로 → 원본 Assets 를 바로 쓴다
+		//   (원본을 쓰니까 그림을 고친 뒤 다시 빌드하지 않아도 바로 반영된다)
+		std::error_code ec;
+		const std::filesystem::path exeDir = Paths::GetExeDirectory();
+		if (!exeDir.empty() && std::filesystem::exists(exeDir / L"Assets", ec))
+			std::filesystem::current_path(exeDir, ec);   // 인자 있는 판 = "작업 폴더 바꾸기"
+
+		// ② 로그 폴더
+		//  Debug  : 작업 폴더의 Logs (VS 에서 실행하면 Pu\Logs. 지금까지와 같다)
+		//  Release: %APPDATA%\<타이틀>\Logs (설치 폴더 Program Files 는 쓰기 금지일 수 있다)
+#ifdef _DEBUG
+		const std::filesystem::path logDir = L"Logs";
+#else
+		const std::filesystem::path logDir = Paths::GetAppDataDirectory() / m_title / L"Logs";
+#endif
+		// 절대 경로로 기억해 둔다: 에러 메시지에 보여 주고, 크래시 덤프도 여기에
+		m_logDirectory = std::filesystem::absolute(logDir, ec);
+		if (!Log::Init(m_logDirectory))
 			OutputDebugStringW(L"로그 파일을 열지 못했습니다\n"); // 파일만 실패. 출력 창 로그는 계속된다
 		Log::Info("App::Init {}x{}", width, height);
+		Log::Info("작업 폴더: {}", ToUtf8(std::filesystem::current_path(ec).wstring()));   // 인자 없는 판 = "지금 작업 폴더"
 
-		m_title = title;
+		// ③ 이 뒤로 처리되지 않은 예외로 죽으면 덤프 파일(.dmp)을 남긴다
+		CrashHandler::Install(m_logDirectory);
 
 		// 저장 데이터: %APPDATA%\<타이틀>\save.ini
 		//  타이틀을 폴더 이름으로 쓴다 (나중에 "회사명\게임명" 처럼 따로 받게 바꿔도 좋다)
@@ -153,9 +178,11 @@ namespace Engine {
 			next->m_app = this; // friend 라서 private 멤버에 쓸 수 있다. OnEnter 보다 "먼저"
 
 		// 실패 처리가 Push/Change 두 곳에 필요해서 람다로 한 번만 쓴다
-		auto fail = [] {
+		auto fail = [this] {
 			Log::Error("ApplySceneChange() 씬 시작 실패");
-			MessageBoxW(nullptr, L"씬 시작 실패\n자세한 내용은 Logs 폴더의 로그를 보세요", L"Error", MB_OK);
+			// Release 에서는 로그가 AppData 에 있다 → 어디를 보면 되는지 경로를 같이 보여 준다
+			const std::wstring message = L"씬 시작 실패\n자세한 내용은 아래 폴더의 로그를 보세요\n" + m_logDirectory.wstring();
+			MessageBoxW(nullptr, message.c_str(), L"Error", MB_OK);
 			return false;
 			};
 

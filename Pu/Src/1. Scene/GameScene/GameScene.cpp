@@ -38,7 +38,16 @@ void GameScene::Update(float dt)
 #ifdef _DEBUG
 	if (input.IsPressed(VK_F1))
 		m_logic.LoadTestBoard();
+	// F8 = 일부러 크래시 (크래시 덤프 확인용. Ctrl+F5 로 실행해야 덤프가 남는다)
+	//  volatile: "이 읽기·쓰기를 없애지 마라" → 컴파일러가 쓸모없는 코드라고 지워 버리지 못하게
+	//  (F12 는 디버거가 쓰는 키라 피했다)
+	if (input.IsPressed(VK_F8)) {
+		volatile int* crash = nullptr;
+		*crash = 0;   // 주소 0 에 쓰기 → 접근 위반(0xC0000005)
+	}
+
 #endif
+
 
 	// 지정 초기화(designated initializer): { .이름 = 값, ... }
 	// ※ 선언 순서대로 써야 한다
