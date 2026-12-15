@@ -71,14 +71,24 @@ namespace Engine {
 			return;
 		const int count = static_cast<int>(m_buttons.size());
 
-		// 1) 키보드: 방향에 맞는 키로 포커스 이동 (끝에서 반대쪽 끝으로 돈다)
+		// 1) 키보드: 방향에 맞는 키로 포커스 이동 (꾹 누르면 반복)
+		//  끝에서 반대쪽 끝으로 도는 것은 "새로 누른 순간" 에만
+		//  → 꾹 누르고 있으면 끝에서 멈춘다 (계속 빙빙 돌면 원하는 항목에서 손을 떼기 어렵다)
 		const bool horizontal = (m_direction == MenuDirection::Horizontal);
 		const int prevKey = horizontal ? VK_LEFT : VK_UP;
 		const int nextKey = horizontal ? VK_RIGHT : VK_DOWN;
-		if (input.IsPressed(prevKey))
-			m_focus = (m_focus - 1 + count) % count;
-		if (input.IsPressed(nextKey))
-			m_focus = (m_focus + 1) % count;
+		if (input.IsRepeated(prevKey)) {
+			if (m_focus > 0)
+				--m_focus;
+			else if (input.IsPressed(prevKey))
+				m_focus = count - 1;
+		}
+		if (input.IsRepeated(nextKey)) {
+			if (m_focus < count - 1)
+				++m_focus;
+			else if (input.IsPressed(nextKey))
+				m_focus = 0;
+		}
 
 		// 2) 마우스: "이번 프레임에 움직였을 때만" 호버가 포커스를 가져간다
 		// 이 조건이 없으면: 마우스가 0번 위에 가만히 있는 동안 매 프레임 포커스 = 0 으로 덮어써서

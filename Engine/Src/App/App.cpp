@@ -71,7 +71,7 @@ namespace Engine {
 				// 입력·로직은 맨 위 씬만 → 아래 GameScene 은 Update 가 안 불려서 "멈춘다"
 				//  dt 는 언제나 kFixedDt 라서 씬 코드는 고칠 필요가 없다
 				m_scenes.back()->Update(kFixedDt);
-				m_window.GetInput().EndUpdate();   // 이번 Update 가 본 "막 누름" 은 소비 완료
+				m_window.GetInput().EndUpdate(kFixedDt);   // 이번 Update 가 본 "막 누름" 은 소비 완료
 				m_accumulator -= kFixedDt;
 				++m_updateCount;
 

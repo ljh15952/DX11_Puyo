@@ -22,7 +22,50 @@ namespace Engine {
 		return IsValid(vk) && !m_current[vk] && m_previous[vk];
 	}
 
-	void Input::EndUpdate() {
+	// 시각 t 까지 "반복 시각" 을 몇 번 지났나
+	//  반복 시각 = delay, delay + interval, delay + 2×interval, ...
+	//  예) delay 0.25, interval 0.05 → t=0.2: 0번, t=0.25: 1번, t=0.31: 2번
+	static int CountRepeats(float t, float delay, float interval) {
+
+		// 부동소수점 오차 봐주기: 1/60 을 15번 더하면 딱 0.25 가 아니라 0.2499999 가 될 수 있다
+		//  봐주지 않으면 반복 간격이 3틱, 4틱, 3틱 ... 으로 들쭉날쭉해진다
+		constexpr float kEpsilon = 1e-4f;
+		if (t + kEpsilon < delay)
+			return 0;
+
+		// static_cast<int>: 소수점 아래를 버린다 (2.7 → 2)
+		return static_cast<int>((t - delay) / interval + kEpsilon) + 1;
+	}
+
+	bool Input::IsRepeated(int vk, float delay, float interval) const {
+
+		if (!IsDown(vk))
+			return false;
+		if (IsPressed(vk))
+			return true;   // 누른 순간 1번
+		if (interval <= 0.0f)
+			return m_holdTime[vk] >= delay;   // 간격 0 = delay 뒤로는 매 Update (0 으로 나누기 방지)
+
+		// 직전 Update 시각 → 지금 사이에 반복 시각을 하나 이상 지나쳤으면 이번에 1번 true
+		//  "지금 시각이 반복 시각과 같은가" 로 비교하면 안 된다: 시간은 1/60 씩 뛰어서 딱 맞는 일이 거의 없다
+		//  → "지나간 횟수가 늘었나" 로 비교한다 (dt 가 달라져도 정확)
+		const float now = m_holdTime[vk];
+		const float before = now - m_lastDt;
+		return CountRepeats(now, delay, interval) > CountRepeats(before, delay, interval);
+
+	}
+
+	float Input::GetHoldTime(int vk) const {
+		return IsValid(vk) ? m_holdTime[vk] : 0.0f;
+	}
+
+	void Input::EndUpdate(float dt) {
+		// 누르고 있는 키는 시간 +dt, 뗀 키는 0 으로
+		//  누른 순간의 Update 에서는 0 → 다음 Update 에서 dt → 그다음 2×dt ...
+		for (int vk = 0; vk < kKeyCount; ++vk)
+			m_holdTime[vk] = m_current[vk] ? m_holdTime[vk] + dt : 0.0f;
+		m_lastDt = dt;
+
 		std::memcpy(m_previous, m_current, sizeof(m_current));
 		std::memcpy(m_mousePrevious, m_mouseCurrent, sizeof(m_mouseCurrent));
 		m_mousePrevPos = m_mousePos;
@@ -44,6 +87,7 @@ namespace Engine {
 	void Input::Clear() {
 		std::memset(m_current, 0, sizeof(m_current));
 		std::memset(m_mouseCurrent, 0, sizeof(m_mouseCurrent));
+		std::memset(m_holdTime, 0, sizeof(m_holdTime));   // float 0.0 도 비트가 전부 0 → memset 으로 OK
 	}
 
 	// enum class → 배열 번호. enum class 는 int 로 자동 변환되지 않아서 (그게 enum class 의 장점) 명시적으로
