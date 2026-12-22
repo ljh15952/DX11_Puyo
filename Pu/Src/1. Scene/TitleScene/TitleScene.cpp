@@ -28,6 +28,11 @@ bool TitleScene::OnEnter()
 	m_puyoSheet = res.GetTexture(L"Assets/puyo_sheet.png");
 
 
+	// 하나라도 nullptr 이면 실패 (원인 파일명은 로그에)
+	//  아래에서 로고 높이를 읽으니까 검사를 "먼저" 한다 (nullptr->GetHeight() = 크래시)
+	if (!m_logo || !m_pressEnter || !m_puyoSheet)
+		return false;
+
 	// 소리는 없어도 게임은 된다 → 실패(nullptr)해도 OnEnter 를 실패시키지 않는다
 	//  (Audio::Play 가 nullptr 를 조용히 무시한다. 원인은 로그에)
 	m_seStart = res.GetSound(L"Assets/Sounds/ui_confirm.wav");
@@ -38,8 +43,22 @@ bool TitleScene::OnEnter()
 	// 없으면(첫 실행) 0
 	m_highScore = GetSave().GetInt("highScore", 0);
 
-	// 하나라도 nullptr 이면 실패 (원인 파일명은 로그에)
-	return m_logo && m_pressEnter && m_puyoSheet;
+	// ---- 등장 연출 ----
+// 로고: 화면 위 밖(-높이)에서 시작 → 0.2초 쉬고 → 0.9초 동안 y 120 으로 떨어져 통통 튄다
+//  다 떨어지면 Call 이 PRESS ENTER 의 "숨쉬기"(0.2 ↔ 1.0 을 계속 오가기)를 시작한다
+//  Call 안의 RunAction = "액션이 도는 중에 새 액션 넣기" → ActionManager 의 대기열로 간다
+	m_logoY = -static_cast<float>(m_logo->GetHeight());
+	RunAction(Engine::Sequence(
+		Engine::Wait(0.2f),
+		Engine::TweenTo(&m_logoY, 120.0f, 0.9f, Engine::Ease::OutBounce),
+		Engine::Call([this] {
+			m_pressAlpha = 1.0f;
+			RunAction(Engine::RepeatForever(Engine::Sequence(
+				Engine::TweenTo(&m_pressAlpha, 0.2f, 0.6f, Engine::Ease::InOutSine),
+				Engine::TweenTo(&m_pressAlpha, 1.0f, 0.6f, Engine::Ease::InOutSine))));
+			})));
+
+	return true;
 }
 
 void TitleScene::Update(float dt)
@@ -80,7 +99,8 @@ void TitleScene::Draw(Engine::SpriteRenderer& renderer)
 	// 로고: 가로 가운데. 이미지 크기를 GetWidth/GetHeight 로 읽어서 하드코딩하지 않는다
 	float logoW = static_cast<float>(m_logo->GetWidth());
 	float logoH = static_cast<float>(m_logo->GetHeight());
-	renderer.DrawSprite(*m_logo, Rect{ (screenW - logoW) / 2, 120, logoW, logoH });
+	// y 는 액션이 바꾸는 m_logoY (떨어지는 중이면 화면 위쪽, 다 떨어지면 120)
+	renderer.DrawSprite(*m_logo, Rect{ (screenW - logoW) / 2, m_logoY, logoW, logoH });
 
 	// 뿌요 5개가 차례로 통통 튄다
 	// sin 에 i * 0.6 을 더해 "위상"을 어긋나게 → 파도처럼 하나씩 늦게 튄다
@@ -98,12 +118,15 @@ void TitleScene::Draw(Engine::SpriteRenderer& renderer)
 		renderer.DrawSprite(*m_puyoSheet, dest, Rect{ hover ? 80.0f : 0.0f, 0, 40, 40 }, kColors[i]);
 	}
 
-	// PRESS ENTER: 1초 주기로 0.6초 보이고 0.4초 숨김
-	if (std::fmod(m_time, 1.0f) < 0.6f)
+	// PRESS ENTER: 깜빡임 대신 "숨쉬기". 불투명도는 액션이 0.2 ↔ 1.0 으로 천천히 바꾼다
+	//  색의 a(알파)를 바꾸면 셰이더가 텍스처 색에 곱하고, 알파 블렌딩(5-5)으로 비쳐 보인다
+	//  로고가 떨어지는 동안은 0 → 그리지 않는다
+	if (m_pressAlpha > 0.0f)
 	{
 		float w = static_cast<float>(m_pressEnter->GetWidth());
 		float h = static_cast<float>(m_pressEnter->GetHeight());
-		renderer.DrawSprite(*m_pressEnter, Rect{ (screenW - w) / 2, 420, w, h }, Color{ 1.0f, 0.95f, 0.5f, 1.0f });
+		renderer.DrawSprite(*m_pressEnter, Rect{ (screenW - w) / 2, 420, w, h },
+			Color{ 1.0f, 0.95f, 0.5f, m_pressAlpha });
 	}
 
 	// 최고 점수: 아래쪽 가운데

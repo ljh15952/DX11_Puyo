@@ -28,4 +28,11 @@ private:
 	float m_time = 0.0f;
 
 	Engine::Menu m_menu;   // 가로 메뉴 (TITLE / RETRY)
+
+
+	// 액션이 바꾸는 값들
+	//  double: float 는 약 1677만(2의 24승)을 넘는 정수를 정확히 담지 못한다
+	//   → 점수가 아주 크면 카운트업 끝값이 실제 점수와 몇 점 어긋날 수 있다. double 은 int 전부를 정확히 담는다
+	double m_shownScore = 0.0;   // 화면에 보이는 점수 (0 → m_score 로 올라간다)
+	float m_recordScale = 0.0f;  // NEW RECORD! 글자 배율 (0 = 안 보임)
 };

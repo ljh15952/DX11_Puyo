@@ -25,3 +25,6 @@
 #include "Audio\Audio.h"
 #include "Util\Paths.h"
 #include "Save\SaveData.h"
+#include "Action\Easing.h"
+#include "Action\Action.h"
+#include "Action\ActionManager.h"

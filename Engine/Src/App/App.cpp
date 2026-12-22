@@ -95,7 +95,11 @@ namespace Engine {
 			while (m_accumulator >= kFixedDt) {
 				// 입력·로직은 맨 위 씬만 → 아래 GameScene 은 Update 가 안 불려서 "멈춘다"
 				//  dt 는 언제나 kFixedDt 라서 씬 코드는 고칠 필요가 없다
-				m_scenes.back()->Update(kFixedDt);
+				Scene& top = *m_scenes.back();
+				// 액션 먼저: 씬의 Update 가 "이번 틱까지 진행된" 값을 보게
+				//  m_actions 는 Scene 의 private 이지만 App 은 friend 라서 쓸 수 있다
+				top.m_actions.Update(kFixedDt);
+				top.Update(kFixedDt);
 				m_window.GetInput().EndUpdate(kFixedDt);   // 이번 Update 가 본 "막 누름" 은 소비 완료
 				m_accumulator -= kFixedDt;
 				++m_updateCount;
