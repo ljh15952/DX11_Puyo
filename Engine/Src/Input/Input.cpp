@@ -87,6 +87,10 @@ namespace Engine {
 	void Input::Clear() {
 		std::memset(m_current, 0, sizeof(m_current));
 		std::memset(m_mouseCurrent, 0, sizeof(m_mouseCurrent));
+		// 이전 상태도 같이 지운다: 현재만 지우면 "이전 = 누름, 현재 = 뗌" → "막 뗐다" 로 판정된다
+		//  (버튼을 누른 채 Alt+Tab 하면 클릭이 완성돼 버린다)
+		std::memset(m_previous, 0, sizeof(m_previous));
+		std::memset(m_mousePrevious, 0, sizeof(m_mousePrevious));
 		std::memset(m_holdTime, 0, sizeof(m_holdTime));   // float 0.0 도 비트가 전부 0 → memset 으로 OK
 	}
 

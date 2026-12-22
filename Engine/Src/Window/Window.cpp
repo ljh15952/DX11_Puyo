@@ -163,6 +163,9 @@ namespace Engine {
 
 		case WM_DESTROY:
 			self->m_hwnd = nullptr; // 이미 파괴된 창 → 소멸자에서 DestroyWindow 를 다시 부르지 않게
+			// 창이 사라지는 것과 프로그램이 끝나는 것은 별개다
+			//  WM_QUIT 을 큐에 넣어야 ProcessMessage 가 false 를 돌려주고 게임 루프가 끝난다
+			PostQuitMessage(0);
 			return 0;
 		}
 		return DefWindowProcW(hwnd, msg, wparam, lparam);

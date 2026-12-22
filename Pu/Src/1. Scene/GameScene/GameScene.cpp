@@ -59,17 +59,22 @@ void GameScene::Update(float dt)
 		.softDrop = input.IsDown(VK_DOWN),
 	};
 
-	if (playerInput.rotateCW || playerInput.rotateCCW)
-		GetAudio().Play(m_seRotate);
-
-	// 이동 소리는 "실제로 움직였을 때만"
-	//  키 반복이 생겨서, 벽에 대고 꾹 누르면 0.05초마다 소리가 나 버린다 → Update 앞뒤의 x 를 비교
-	const int xBefore = m_logic.GetPair().x;
+	// 이동·회전 소리는 "실제로 움직였을 때만"
+	//  키만 보고 소리를 내면, 벽에 대고 꾹 누르거나 뿌요가 터지는 중에 눌러도 소리가 난다 → Update 앞뒤를 비교
+	//  before 는 복사본으로 (const auto& 로 받으면 Update 뒤에 같이 바뀌어서 비교가 안 된다)
+	const PuyoLogic::FallingPair before = m_logic.GetPair();
+	// 조작 중에만 비교한다: 새 쌍이 나올 때도 x·rot 이 바뀌지만, 그건 플레이어가 움직인 게 아니다
+	const bool wasControl = m_logic.GetPhase() == PuyoLogic::Phase::Control;
 
 	m_logic.Update(dt, playerInput);
 
-	if ((playerInput.left || playerInput.right) && m_logic.GetPair().x != xBefore)
-		GetAudio().Play(m_seMove, 0.6f);
+	if (wasControl) {
+		const auto& after = m_logic.GetPair();
+		if (after.rot != before.rot)
+			GetAudio().Play(m_seRotate);
+		else if (after.x != before.x)   // else: 벽 차기는 회전하면서 x 도 바뀐다 → 소리는 하나만
+			GetAudio().Play(m_seMove, 0.6f);
+	}
 
 	// 연쇄 수가 늘었다 = 방금 뿌요가 터졌다
 	//  연쇄가 높을수록 높은 음: 1연쇄 1.0배, 2연쇄 1.1배, 3연쇄 1.2배 ... (Audio 가 2배에서 자른다)

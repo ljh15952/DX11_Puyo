@@ -9,6 +9,9 @@ namespace Engine::Ease {
 	// 제곱: 0.5 → 0.25. 처음엔 거의 안 움직이다가 점점 빨라진다
 	float InQuad(float t) { return t * t; }
 
+	// InQuad 를 "뒤집은" 것: 1 - (거꾸로 흐르는 시간)²
+	float OutQuad(float t) { return 1.0f - (1.0f - t) * (1.0f - t); }
+
 	// 앞 절반은 InQuad, 뒤 절반은 OutQuad 를 반씩 줄여서 이어 붙인다
 	float InOutQuad(float t)
 	{

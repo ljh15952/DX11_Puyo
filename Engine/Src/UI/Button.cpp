@@ -35,6 +35,10 @@ namespace Engine {
 				return true;
 			}
 		}
+		// "뗐다" 신호 없이 버튼이 풀린 경우(포커스 상실) → 장전만 해제하고 클릭은 하지 않는다
+		else if (!input.IsMouseDown(MouseButton::Left)) {
+			m_pressed = false;
+		}
 		return false;
 	}
 
