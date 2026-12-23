@@ -38,6 +38,10 @@ namespace Engine {
 		virtual void Draw(SpriteRenderer& renderer) = 0;
 		virtual void OnExit() {}
 
+		// 창이 포커스를 잃은 순간 한 번, 맨 위 씬에만 불린다 (Alt+Tab, 최소화, 다른 창 클릭)
+		//  순수 가상(= 0)이 아니라 빈 몸통 → 관심 있는 씬만 override 하면 된다
+		virtual void OnFocusLost() {}
+
 	protected:
 		App& GetApp() const { return *m_app; }
 		const Input& GetInput() const;

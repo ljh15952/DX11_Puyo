@@ -28,6 +28,11 @@ namespace Engine {
 		void Draw(SpriteRenderer& renderer, std::string_view text, Vec2 pos,
 			float scale = 1.0f, const Color& color = Colors::White) const;
 
+		// center 가 글자의 "한가운데" 가 되게 한 줄을 그린다 (가로·세로 모두)
+		//  가운데를 기준으로 하면 scale 이 바뀌어도 제자리에서 커지고 작아진다
+		void DrawCentered(SpriteRenderer& renderer, std::string_view text, Vec2 center,
+			float scale = 1.0f, const Color& color = Colors::White) const;
+
 		// 가운데 정렬 등에 쓴다. 여러 줄이면 가장 긴 줄의 폭
 		float MeasureWidth(std::string_view text, float scale = 1.0f) const;
 		float GetLineHeight(float scale = 1.0f) const { return m_cellH * scale; }

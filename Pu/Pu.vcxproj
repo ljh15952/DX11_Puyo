@@ -189,6 +189,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Src\0. Common\GameAssets.h" />
     <ClInclude Include="Src\1. Scene\PauseScene\PauseScene.h" />
     <ClInclude Include="Src\1. Scene\ResultScene\ResultScene.h" />
     <ClInclude Include="Src\2. Board\Board.h" />

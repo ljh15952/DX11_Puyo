@@ -75,4 +75,12 @@ namespace Engine {
 		return static_cast<float>(longest) * m_cellW * scale;
 	}
 
+
+	void BitmapFont::DrawCentered(SpriteRenderer& renderer, std::string_view text, Vec2 center, float scale, const Color& color) const
+	{
+		// 왼쪽 위 = 가운데 - 크기의 절반
+		const Vec2 size{ MeasureWidth(text, scale), GetLineHeight(scale) };
+		Draw(renderer, text, center - size * 0.5f, scale, color);
+	}
+
 }

@@ -99,3 +99,11 @@ void GameScene::Draw(Engine::SpriteRenderer& renderer)
 {
 	m_view.Draw(renderer, m_logic);
 }
+
+void GameScene::OnFocusLost()
+{
+	// 다른 창으로 간 동안 뿌요가 쌓여서 지는 일이 없게 자동으로 일시 정지
+	//  게임 오버 연출 중이면 그대로 둔다 (2초 뒤 결과 화면으로 넘어갈 뿐이다)
+	if (!m_logic.IsGameOver())
+		PushScene<PauseScene>();
+}

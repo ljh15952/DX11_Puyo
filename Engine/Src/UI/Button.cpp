@@ -64,12 +64,9 @@ namespace Engine {
 		renderer.DrawRect(inner, down ? s.fillPressed : (highlighted ? s.fillHighlight : s.fillNormal));
 
 		// 글자: 버튼 한가운데. 눌린 동안 pressOffset 만큼 아래로 → "꾹 들어간" 느낌
-		// 버튼 위치·크기를 정수로 두면 여기 결과도 정수 → 글자가 흐려지지 않는다
-		Vec2 pos{
-			m_rect.x + (m_rect.width - font.MeasureWidth(m_label, s.textScale)) * 0.5f,
-			m_rect.y + (m_rect.height - font.GetLineHeight(s.textScale)) * 0.5f };
+		Vec2 center{ m_rect.x + m_rect.width * 0.5f, m_rect.y + m_rect.height * 0.5f };
 		if (down)
-			pos.y += s.pressOffset;
-		font.Draw(renderer, m_label, pos, s.textScale, s.textColor);
+			center.y += s.pressOffset;
+		font.DrawCentered(renderer, m_label, center, s.textScale, s.textColor);
 	}
 }

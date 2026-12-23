@@ -155,11 +155,34 @@ namespace Engine {
 				ReleaseCapture();
 			return 0;
 
+		case WM_SETFOCUS:
+			self->m_focused = true;
+			return 0;
+
 		case WM_KILLFOCUS:
+			self->m_focused = false;
 			// 키를 누른 채 다른 창으로 Alt+Tab 하면 WM_KEYUP 이 이 창에 오지 않는다
 			// → "계속 누르고 있음" 으로 남아서 뿌요가 혼자 계속 움직인다. 포커스를 잃으면 전부 뗀 걸로
 			self->m_input.Clear();
 			return 0;
+
+		case WM_MOUSEACTIVATE:
+			// 다른 창에 있다가 이 창을 클릭해서 돌아올 때 온다. "그 클릭을 어떻게 할까?" 라는 질문
+			//  그냥 두면: 돌아오려고 누른 자리에 버튼이 있으면 그대로 눌린다 (PAUSE 의 TITLE 이면 판이 날아간다)
+			//  MA_ACTIVATEANDEAT = 창은 활성화하고, 클릭은 "먹어서" 없앤다
+			//  게임 화면(HTCLIENT) 위일 때만: 제목 표시줄의 X 버튼까지 먹으면 두 번 눌러야 닫힌다
+			if (LOWORD(lparam) == HTCLIENT)
+				return MA_ACTIVATEANDEAT;
+			break; // 나머지는 맨 아래의 DefWindowProcW(OS 기본 처리) 로
+
+		case WM_SYSCOMMAND:
+			// Alt 나 F10 을 누르면 OS 가 "메뉴 조작 모드" 로 들어간다
+			//  그동안 DispatchMessageW 가 돌아오지 않아서 게임 루프가 통째로 멈춘다 → 메뉴가 없는 창이니 막는다
+			//  & 0xFFF0: 아래 4비트는 OS 가 내부에서 쓰는 값이라, 비교하기 전에 지우라고 문서에 적혀 있다
+			//  Alt+F4 는 SC_CLOSE 라는 다른 값 → 그대로 동작한다
+			if ((wparam & 0xFFF0) == SC_KEYMENU)
+				return 0;
+			break; // 최소화·이동·닫기까지 막으면 안 된다 → 꼭 DefWindowProcW 로
 
 		case WM_DESTROY:
 			self->m_hwnd = nullptr; // 이미 파괴된 창 → 소멸자에서 DestroyWindow 를 다시 부르지 않게

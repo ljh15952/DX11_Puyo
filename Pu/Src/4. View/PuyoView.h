@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine.h"
+#include "0. Common\GameAssets.h"   // PuyoFace
 
 class PuyoLogic;
 
@@ -25,6 +26,6 @@ private:
 	std::shared_ptr<Engine::Texture> m_sheet;
 	Engine::BitmapFont m_font;
 	Engine::Vec2 m_origin{ 280.0f, 60.0f }; // x = (800 - 6*40) / 2
-	int m_face = 0;
+	GameAssets::PuyoFace m_face = GameAssets::PuyoFace::Normal;
 
 };

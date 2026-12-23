@@ -14,8 +14,8 @@
 
 enum class PuyoColor : std::uint8_t {
 	None = 0,
-	Red, Green, Blue, Yellow, Purple   // 1, 2, 3, 4, 5 
-	// 앞 값 + 1 이 자동으로
+	Red, Green, Blue, Yellow, Purple,   // 1, 2, 3, 4, 5 (앞 값 + 1 이 자동으로)
+	Count   // 6 = None 까지 포함한 개수. 색이 아니다 (MouseButton::Count 와 같은 관용구)
 };
 
 struct Cell {
@@ -40,7 +40,7 @@ public:
 	void Clear(); // 전부 빈 칸으로
 
 	// 아래가 빈 뿌요를 "전부 한 칸씩" 떨어뜨린다. 하나라도 움직였으면 true
-	// 한 번에 바닥까지 보내지 않고 한 칸씩 → 부르는 쪽(GameScene)이 시간 간격을 두고 여러 번 불러서 애니메이션처럼 보이게
+	// 한 번에 바닥까지 보내지 않고 한 칸씩 → 부르는 쪽(PuyoLogic)이 시간 간격을 두고 여러 번 불러서 애니메이션처럼 보이게
 	bool DropOneStep();
 
 	// 같은 색이 minSize 개 이상 이어진 칸들을 전부 찾는다 (보드는 안 바꿈 → const)

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "ResultScene.h"
+#include "0. Common\GameAssets.h"
 #include "1. Scene\TitleScene\TitleScene.h"
 #include "1. Scene\GameScene\GameScene.h"
 
@@ -8,7 +9,7 @@ using Engine::Color;
 
 bool ResultScene::OnEnter()
 {
-	if (!m_font.Init(GetResources().GetTexture(L"Assets/font_ascii.png"), 20, 32))
+	if (!GameAssets::LoadFont(m_font, GetResources()))
 		return false;
 
 	// 기록 비교·갱신
@@ -75,35 +76,32 @@ void ResultScene::Update(float dt)
 
 void ResultScene::Draw(Engine::SpriteRenderer& renderer)
 {
-	const float screenW = GetScreenSize().x;
+	const float centerX = GetScreenSize().x * 0.5f;
 
-	// 가로 가운데 정렬로 한 줄 그리기 (이 씬은 전부 가운데 정렬이라 람다로)
-	auto drawCentered = [&](std::string_view text, float y, float scale, const Color& color)
+	// 이 씬의 글자는 전부 가로 가운데 → x 를 매번 쓰지 않게 람다로. centerY = 글자의 "가운데" y
+	auto drawCentered = [&](std::string_view text, float centerY, float scale, const Color& color)
 		{
-			const float x = (screenW - m_font.MeasureWidth(text, scale)) * 0.5f;
-			m_font.Draw(renderer, text, Vec2{ x, y }, scale, color);
+			m_font.DrawCentered(renderer, text, Vec2{ centerX, centerY }, scale, color);
 		};
 
-	drawCentered("RESULT", 120.0f, 2.0f, Color{ 1.0f, 0.9f, 0.3f, 1.0f }); // 정수 배율(2)이라 흐려지지 않는다
+	drawCentered("RESULT", 152.0f, 2.0f, Color{ 1.0f, 0.9f, 0.3f, 1.0f });
 	// 실제 점수(m_score) 대신 올라가는 중인 값. 소수점은 버리고 정수로 보여 준다
-	drawCentered(std::format("SCORE     {:08}", static_cast<int>(m_shownScore)), 260.0f, 1.0f, Engine::Colors::White);
-	drawCentered(std::format("MAX CHAIN {:8}", m_maxChain), 310.0f, 1.0f, Engine::Colors::White);
+	drawCentered(std::format("SCORE     {:08}", static_cast<int>(m_shownScore)), 276.0f, 1.0f, Engine::Colors::White);
+	drawCentered(std::format("MAX CHAIN {:8}", m_maxChain), 326.0f, 1.0f, Engine::Colors::White);
 	// {:8} = 폭 8칸, 오른쪽 정렬(숫자 기본) → 위 SCORE 숫자와 오른쪽 끝이 맞는다
 
-	drawCentered(std::format("HI-SCORE  {:08}", m_highScore), 350.0f, 1.0f, Color{ 0.7f, 0.7f, 0.7f, 1.0f });
+	drawCentered(std::format("HI-SCORE  {:08}", m_highScore), 366.0f, 1.0f, Color{ 0.7f, 0.7f, 0.7f, 1.0f });
 
 	// 신기록: 배율(m_recordScale)은 액션이 바꾼다. 0 이면 아직 안 나온 것
-	//  가로는 drawCentered 가 가운데 정렬, 세로는 글자 높이(32)의 절반을 기준으로 보정
-	//  → 커지고 작아질 때 글자의 "가운데" 가 제자리에 있다 (안 하면 위쪽 끝을 기준으로 아래로만 커진다)
-	//  ※ 1.15배처럼 정수가 아닌 배율은 글자가 살짝 흐려진다. 움직이는 동안이라 눈에 잘 띄지 않는다
-	if (m_newRecord && m_recordScale > 0.0f) {
-		const float y = 205.0f + m_font.GetLineHeight() * 0.5f * (1.0f - m_recordScale);
-		drawCentered("NEW RECORD!", y, m_recordScale, Color{ 1.0f, 0.5f, 0.3f, 1.0f });
-	}
+	//  가운데 기준으로 그리니까 배율이 바뀌어도 제자리에서 커지고 작아진다 (예전의 y 보정이 필요 없다)
+	//  ※ 샘플러가 POINT 라서 1.15배 같은 배율에서는 흐려지는 게 아니라 "픽셀 크기가 들쭉날쭉" 해진다
+	//    움직이는 동안이라 눈에 잘 띄지 않는다
+	if (m_newRecord && m_recordScale > 0.0f)
+		drawCentered("NEW RECORD!", 221.0f, m_recordScale, Color{ 1.0f, 0.5f, 0.3f, 1.0f });
 
 	// 0.5초 보이고 0.5초 숨기기
 	if (std::fmod(m_time, 1.0f) < 0.5f)
-		drawCentered("LEFT/RIGHT + ENTER   R: RETRY", 490.0f, 1.0f, Color{ 0.7f, 0.7f, 0.7f, 1.0f });
+		drawCentered("LEFT/RIGHT + ENTER   R: RETRY", 506.0f, 1.0f, Color{ 0.7f, 0.7f, 0.7f, 1.0f });
 
 	m_menu.Draw(renderer, m_font);
 }

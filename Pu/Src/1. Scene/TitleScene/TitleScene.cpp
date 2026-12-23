@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "TitleScene.h"
+#include "0. Common\GameAssets.h"
 #include "1. Scene\GameScene\GameScene.h"
 
 namespace {
@@ -9,15 +10,6 @@ namespace {
 	using Engine::Vec2;
 	using Engine::MakeRect;
 
-	// 타이틀에 늘어놓을 뿌요 색 (GameScene 과 같은 값. 지금은 복사, 나중에 공용 헤더로 빼도 좋다)
-	constexpr Color kColors[] = {
-		{ 1.00f, 0.35f, 0.35f, 1.0f },   // 빨강
-		{ 0.40f, 1.00f, 0.40f, 1.0f },   // 초록
-		{ 0.40f, 0.55f, 1.00f, 1.0f },   // 파랑
-		{ 1.00f, 0.95f, 0.35f, 1.0f },   // 노랑
-		{ 0.80f, 0.45f, 1.00f, 1.0f },   // 보라
-	};
-
 }
 
 bool TitleScene::OnEnter()
@@ -25,7 +17,7 @@ bool TitleScene::OnEnter()
 	auto& res = GetResources();
 	m_logo = res.GetTexture(L"Assets/title_logo.png");
 	m_pressEnter = res.GetTexture(L"Assets/press_enter.png");
-	m_puyoSheet = res.GetTexture(L"Assets/puyo_sheet.png");
+	m_puyoSheet = GameAssets::LoadPuyoSheet(res);
 
 
 	// 하나라도 nullptr 이면 실패 (원인 파일명은 로그에)
@@ -37,7 +29,7 @@ bool TitleScene::OnEnter()
 	//  (Audio::Play 가 nullptr 를 조용히 무시한다. 원인은 로그에)
 	m_seStart = res.GetSound(L"Assets/Sounds/ui_confirm.wav");
 
-	if (!m_font.Init(res.GetTexture(L"Assets/font_ascii.png"), 20, 32))
+	if (!GameAssets::LoadFont(m_font, res))
 		return false;
 
 	// 없으면(첫 실행) 0
@@ -105,9 +97,10 @@ void TitleScene::Draw(Engine::SpriteRenderer& renderer)
 	// 뿌요 5개가 차례로 통통 튄다
 	// sin 에 i * 0.6 을 더해 "위상"을 어긋나게 → 파도처럼 하나씩 늦게 튄다
 	// std::abs(sin): 음수를 양수로 뒤집어 "바닥에서 튀어 오르는" 모양
-	const float cell = 40.0f;
-	float startX = (screenW - cell * std::size(kColors)) / 2;
-	for (int i = 0; i < static_cast<int>(std::size(kColors)); ++i)
+	constexpr float cell = GameAssets::kPuyoFrameSize;
+	constexpr int count = static_cast<int>(PuyoColor::Count) - 1;   // None 을 뺀 진짜 색의 수
+	float startX = (screenW - cell * count) / 2;
+	for (int i = 0; i < count; ++i)
 	{
 		float bounce = std::abs(std::sin(m_time * 4.0f + i * 0.6f)) * 20.0f;
 		
@@ -115,7 +108,9 @@ void TitleScene::Draw(Engine::SpriteRenderer& renderer)
 		// 마우스가 이 뿌요 위에 있으면 웃는 얼굴
 		const bool hover = Engine::Contains(dest, GetInput().GetMousePos());
 
-		renderer.DrawSprite(*m_puyoSheet, dest, Rect{ hover ? 80.0f : 0.0f, 0, 40, 40 }, kColors[i]);
+		renderer.DrawSprite(*m_puyoSheet, dest,
+			GameAssets::PuyoFrame(hover ? GameAssets::PuyoFace::Happy : GameAssets::PuyoFace::Normal),
+			GameAssets::PuyoTint(static_cast<PuyoColor>(i + 1)));   // + 1: 0 은 None 이라 건너뛴다
 	}
 
 	// PRESS ENTER: 깜빡임 대신 "숨쉬기". 불투명도는 액션이 0.2 ↔ 1.0 으로 천천히 바꾼다
@@ -131,6 +126,5 @@ void TitleScene::Draw(Engine::SpriteRenderer& renderer)
 
 	// 최고 점수: 아래쪽 가운데
 	const std::string hi = std::format("HI-SCORE {:08}", m_highScore);
-	m_font.Draw(renderer, hi, Vec2{ (screenW - m_font.MeasureWidth(hi)) * 0.5f, 520.0f }, 1.0f,
-		Color{ 0.7f, 0.7f, 0.7f, 1.0f });
+	m_font.DrawCentered(renderer, hi, Vec2{ screenW * 0.5f, 536.0f }, 1.0f, Color{ 0.7f, 0.7f, 0.7f, 1.0f });
 }

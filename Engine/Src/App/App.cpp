@@ -45,12 +45,12 @@ namespace Engine {
 		m_save.Load(Paths::GetAppDataDirectory() / m_title / L"save.ini");
 
 		if (!m_window.Create(title, width, height)) {
-			Log::Error("Window 생성 실패");
+			ShowFatalError(L"창을 만들지 못했습니다");
 			return false;
 		}
 
 		if (!m_graphics.Init(m_window.GetHwnd(), width, height)) {
-			Log::Error("m_graphics.Init 실패");
+			ShowFatalError(L"그래픽(DirectX 11) 초기화에 실패했습니다");
 			return false;
 		}
 
@@ -59,8 +59,7 @@ namespace Engine {
 		m_audio.Init();   // 실패해도 무음 모드로 계속 → 반환값으로 막지 않는다
 
 		if (!m_renderer.Init(m_graphics)) {
-			Log::Error("SpriteRenderer 초기화 실패");
-			MessageBoxW(nullptr, L"SpriteRenderer 초기화 실패", L"Error", MB_OK);
+			ShowFatalError(L"SpriteRenderer 초기화에 실패했습니다");
 			return false;
 		}
 		return true;
@@ -79,6 +78,14 @@ namespace Engine {
 			if (!ApplySceneChange())
 				return -1;
 
+			// 포커스를 "막 잃은" 순간 = 지난 프레임엔 있었고 지금은 없다 (Input 의 IsReleased 와 같은 방법)
+			//  WndProc 안에서 바로 부르지 않고 여기서 확인하는 이유:
+			//   메시지는 아무 때나 온다. 여기는 씬 교체가 끝난 직후라 "맨 위 씬" 이 확실하고, 밀린 예약도 없다
+			const bool focused = m_window.IsFocused();
+			if (m_hadFocus && !focused)
+				m_scenes.back()->OnFocusLost();
+			m_hadFocus = focused;
+
 			m_timer.Tick();
 			const float frameDt = m_timer.GetDeltaTime();   // 이번 프레임에 실제로 흐른 시간 
 
@@ -91,8 +98,12 @@ namespace Engine {
 			//
 			//  "죽음의 나선" 방지: Update 가 1/60초보다 오래 걸리면 빚이 점점 불어나 멈춰 버린다
 			//  Timer 가 dt 를 0.1초로 자르므로 한 프레임 최대 6번 → 게임이 "느려질" 뿐 멈추지 않는다
+			// 
+			// 씬 교체가 예약돼 있으면 돌지 않는다: 곧 사라지거나 멈출 씬의 Update 가 한 번 더 불리기 때문
+			//   (남은 몫은 저금통에 그대로 → 다음 프레임에 새 씬이 쓴다)
+			//  예전의 "돌고 나서 break" 로는 부족하다: OnFocusLost 의 예약은 while 에 들어오기 "전에" 생긴다
 			m_accumulator += frameDt;
-			while (m_accumulator >= kFixedDt) {
+			while (m_pendingOp == SceneOp::None && m_accumulator >= kFixedDt) {
 				// 입력·로직은 맨 위 씬만 → 아래 GameScene 은 Update 가 안 불려서 "멈춘다"
 				//  dt 는 언제나 kFixedDt 라서 씬 코드는 고칠 필요가 없다
 				Scene& top = *m_scenes.back();
@@ -104,15 +115,18 @@ namespace Engine {
 				m_accumulator -= kFixedDt;
 				++m_updateCount;
 
-				// 씬 교체가 예약됐으면 남은 몫은 다음 프레임에 (새 씬으로)
-				//  계속 돌면 곧 사라질 씬의 Update 가 한 번 더 불린다
-				if (m_pendingOp != SceneOp::None)
-					break;
 			}
 
 			m_audio.Update();   // 다 끝난 효과음 정리 (프레임에 한 번이면 충분)
 
-			// 입력·로직은 맨 위 씬만 → 아래 GameScene 은 Update 가 안 불려서 "멈춘다"
+			// 최소화 중에는 그리지 않고 쉰다
+			//  보이지 않는 창의 Present 는 VSync 를 기다리지 않고 바로 돌아올 수 있다
+			//   → 루프가 쉬지 않고 돌아서 CPU 를 다 쓴다. Sleep(10) = 0.01초쯤 다른 프로그램에 양보
+			if (m_window.IsMinimized()) {
+				Sleep(10);
+				continue;   // 루프 맨 앞(ProcessMessage)으로 → 창을 되돌리는 메시지는 계속 받는다
+			}
+
 			m_graphics.BeginFrame(0.0f, 0.0f, 0.0f);
 			// 그리기는 아래 → 위 순서로 전부 (나중에 그린 것이 위에 덮인다 = "화가 알고리즘")
 			// const auto& : unique_ptr 를 복사하지 않고(복사 불가) 참조로 본다
@@ -131,6 +145,14 @@ namespace Engine {
 		Log::Shutdown();
 
 		return 0;
+	}
+
+	void App::ShowFatalError(const wchar_t* what)const {
+		Log::Error("{}", ToUtf8(what));   // 로그는 UTF-8, 메시지 창은 UTF-16 → 여기서 바꾼다
+		// Release 에서는 로그가 AppData 에 있다 → 어디를 보면 되는지 경로를 같이 보여 준다
+		const std::wstring message = std::wstring(what)
+			+ L"\n\n자세한 내용은 아래 폴더의 로그를 보세요\n" + m_logDirectory.wstring();
+		MessageBoxW(nullptr, message.c_str(), m_title.c_str(), MB_OK | MB_ICONERROR);
 	}
 
 	void App::Quit() {
@@ -183,10 +205,7 @@ namespace Engine {
 
 		// 실패 처리가 Push/Change 두 곳에 필요해서 람다로 한 번만 쓴다
 		auto fail = [this] {
-			Log::Error("ApplySceneChange() 씬 시작 실패");
-			// Release 에서는 로그가 AppData 에 있다 → 어디를 보면 되는지 경로를 같이 보여 준다
-			const std::wstring message = L"씬 시작 실패\n자세한 내용은 아래 폴더의 로그를 보세요\n" + m_logDirectory.wstring();
-			MessageBoxW(nullptr, message.c_str(), L"Error", MB_OK);
+			ShowFatalError(L"화면(씬)을 시작하지 못했습니다");
 			return false;
 			};
 

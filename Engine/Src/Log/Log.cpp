@@ -2,9 +2,8 @@
 #include <Windows.h>
 #include <fstream>
 #include <string>
-#include <algorithm>   // std::sort
-#include <vector>
 #include "Util\StringUtil.h"
+#include "Util\FileUtil.h"
 
 namespace Engine::Log {
 	
@@ -28,29 +27,7 @@ namespace Engine::Log {
 		// 남길 로그 파일 수 (최근 7개)
 		constexpr size_t kKeepFiles = 7;
 
-		void DeleteOldLogs(const std::filesystem::path& directory)
-		{
-			std::error_code ec;
-			std::vector<std::filesystem::path> logs;
-
-			// directory_iterator: 폴더 안의 항목을 하나씩 (하위 폴더로는 안 들어감)
-			for (const auto& entry : std::filesystem::directory_iterator(directory, ec))
-				if (entry.path().extension() == ".log")
-					logs.push_back(entry.path());
-
-			if (logs.size() <= kKeepFiles)
-				return;
-
-			// 이름을 YYYY-MM-DD 로 지은 이유
-			// 0 을 채운 "년-월-일" 은 글자순으로 정렬하면 그대로 날짜순이 된다
-			// 날짜 계산(윤년, 월말…) 없이 sort 한 번으로 "오래된 것" 을 앞으로 모은다
-			// (12-4.log 처럼 0 을 안 채우면 "12-10" < "12-4" 가 되어 깨진다)
-			std::sort(logs.begin(), logs.end());
-
-			// 앞쪽(오래된 것)부터 지워서 kKeepFiles 개만 남긴다
-			for (size_t i = 0; i < logs.size() - kKeepFiles; ++i)
-				std::filesystem::remove(logs[i], ec);
-		}
+		
 
 
 		// "D:\...\Engine\Src\Texture\Texture.cpp" → "Texture.cpp"
@@ -119,7 +96,7 @@ namespace Engine::Log {
 		g_file.flush();
 
 		// 오늘 파일을 "만든 뒤에" 정리 → 오늘 것은 항상 가장 최신이라 절대 지워지지 않는다
-		DeleteOldLogs(directory);
+		FileUtil::KeepNewestFiles(directory, L".log", kKeepFiles);
 		return true;
 	}
 

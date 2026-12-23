@@ -71,6 +71,16 @@ namespace Engine {
 		}
 		if (Log::Failed(hr, "D3D11CreateDeviceAndSwapChain")) return false;
 
+		// Alt+Enter 막기
+		//  DXGI 는 창을 지켜보다가 Alt+Enter 가 오면 "자기가 알아서" 전체 화면으로 바꾼다
+		//  우리는 화면 크기 변경에 맞춰 백버퍼를 다시 만드는 코드가 없다 → 지금은 꺼 둔다
+		//  GetParent: 이 스왑체인을 "만든" 팩토리를 돌려받는다
+		//   (팩토리를 새로 만들어서 부르면 다른 팩토리라 효과가 없다)
+		ComPtr<IDXGIFactory> factory;
+		if (SUCCEEDED(m_swapChain->GetParent(IID_PPV_ARGS(&factory))))
+			factory->MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER);
+
+
 		// 3. 백버퍼에 RTV(이름표) 붙이기
 		// 스왑체인이 만든 백버퍼는 그냥 텍스처라 바로는 그릴 수 없다.
 		// "이 텍스처를 렌더 타겟으로 쓰겠다"는 View 를 만들어야 GPU 가 그 위에 그릴 수 있다

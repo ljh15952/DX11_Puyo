@@ -57,6 +57,9 @@ namespace Engine {
 
 	private:
 		void UpdateFps(float dt);
+		
+		// 게임을 계속할 수 없는 실패: 로그 + 메시지 창 (로그 폴더 위치도 같이 보여 준다)
+		void ShowFatalError(const wchar_t* what) const;
 
 		// 멤버는 선언 순서대로 생성, 역순으로 소멸
 		// main 에서 지역 변수 순서로 지키던 규칙을 이제 멤버 순서로 지킨다
@@ -83,6 +86,9 @@ namespace Engine {
 		// ---- 고정 타임스텝 ----
 		// static constexpr 멤버: 객체마다 따로 갖지 않는 "클래스 공용 상수"
 		static constexpr float kFixedDt = 1.0f / 60.0f;   // 로직 1회 = 1/60초 (화면 주사율과 무관하게 항상 이 간격)
+		
+		bool m_hadFocus = false;      // 지난 프레임에 포커스가 있었나 ("막 잃은 순간" 을 찾으려고)
+		
 		float m_accumulator = 0.0f;   // 아직 로직으로 "소화" 하지 못한 시간 (초)
 
 		bool ApplySceneChange(); // 예약된 씬이 있으면 교체. OnEnter 실패 시 false
@@ -90,7 +96,7 @@ namespace Engine {
 		// 씬 스택: vector 의 back() 이 "맨 위" = 지금 입력을 받는 씬
 		// [0] GameScene  ← 멈춤 (Draw 만)
 		// [1] PauseScene ← 맨 위 (Update + Draw)
-		std::vector<std::unique_ptr<Scene>> m_scenes;   // m_scene 대신
+		std::vector<std::unique_ptr<Scene>> m_scenes;
 
 		// 클래스 안에 선언한 enum class: App 안에서만 쓰는 이름이라 밖을 더럽히지 않는다
 		enum class SceneOp { None, Change, Push, Pop };

@@ -5,6 +5,7 @@
 #include <iterator>    // std::size
 #include "Log\Log.h"
 #include "Util\StringUtil.h"
+#include "Util\FileUtil.h"
 
 #pragma comment(lib, "dbghelp.lib")
 
@@ -68,6 +69,10 @@ namespace Engine::CrashHandler {
 	{
 		std::error_code ec;
 		std::filesystem::create_directories(directory, ec);
+
+		// 예전 덤프는 최근 5개만. 죽는 순간이 아니라 "시작할 때" 정리한다
+		//  (죽는 순간에는 힙을 쓰는 일을 되도록 피한다. 위의 설명과 같은 이유)
+		FileUtil::KeepNewestFiles(directory, L".dmp", 5);
 
 		// 절대 경로로: 나중에 작업 폴더가 바뀌어도 같은 곳에 남도록
 		const std::wstring absolute = std::filesystem::absolute(directory, ec).wstring();

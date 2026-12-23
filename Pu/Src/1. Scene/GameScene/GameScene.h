@@ -9,6 +9,7 @@ public:
 	bool OnEnter() override;
 	void Update(float dt) override;
 	void Draw(Engine::SpriteRenderer& renderer) override;
+	void OnFocusLost() override;
 
 private:
 	PuyoLogic m_logic;
